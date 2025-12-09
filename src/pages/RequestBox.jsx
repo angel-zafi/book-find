@@ -106,7 +106,7 @@ function RequestBoxPage() {
                     <div className = "requestCardsRow">
                         {[...requests]
                         .slice()
-                        .reverse()
+                        // .reverse()
                         .map((req, index) => (
                             <article
                                 key = {req.request_id}
