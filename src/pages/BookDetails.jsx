@@ -126,7 +126,9 @@ function BookDetails() {
                         <p> {book.location} </p>
                     </div>
 
-                    <button className = "bookDetailsReserveButton">
+                    <button 
+                    className = "bookDetailsReserveButton" 
+                    onClick = {() => goTo("/reservationForm")}>
                         Make a Reservation
                     </button>
 
