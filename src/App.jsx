@@ -9,20 +9,29 @@ import HomePage from "./pages/HomePage";
 import BookDetails from "./pages/BookDetails";
 import RequestBoxPage from "./pages/RequestBox";
 import ReservationForm from "./pages/ReservationForm";
-import ReservationsPage from "./pages/ReservationsPage"
+import ReservationsPage from "./pages/ReservationsPage";
+import SignUpPage from "./pages/SignUpPage";
+import LoginPage from "./pages/LoginPage";
+
+import { AuthProvider } from "./auth/AuthContext";
 
 const App = () => {
   return (
     <>
-      <Routes>
-        {/* <Route path="*" element={<NotFound />} /> */}
-        <Route path="/" element={<HomePage />} />
-        <Route path="/requestBox" element={<RequestBoxPage />} />
-        <Route path="/books/:bookId" element={<BookDetails />} />
-        <Route path="/reservationForm" element={<ReservationForm />} /> 
-        <Route path="/reservations" element={<ReservationsPage />} />
+      <AuthProvider>
+        <Routes>
+          {/* <Route path="*" element={<NotFound />} /> */}
+          <Route path = "/" element = {<HomePage />} />
+          <Route path = "/requestBox" element = {<RequestBoxPage />} />
+          <Route path = "/books/:bookId" element = {<BookDetails />} />
+          <Route path = "/reservationForm" element = {<ReservationForm />} /> 
+          <Route path = "/reservations" element = {<ReservationsPage />} />
 
-      </Routes>
+          { /* auth */ }
+          <Route path = "/signup" element = {<SignUpPage />} />
+          <Route path = "/login" element = {<LoginPage />} />
+        </Routes>
+      </AuthProvider>
     </>
   );
 };
