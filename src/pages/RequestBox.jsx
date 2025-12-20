@@ -1,8 +1,9 @@
 import React, { useState } from "react";
+import "../../public/css/requestbox.css"
 
 // componetns
 import Header from "../components/Header";
-import MenuSidebar from "../components/MenuSidebar";
+import MenuSidebar from "../components/MenuSideBar";
 
 // data ?? yeah data folder
 import { REQUESTS } from "../data/requests";

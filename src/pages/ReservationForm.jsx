@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 
 // componetns
 import Header from "../components/Header";
-import MenuSidebar from "../components/MenuSidebar";
+import MenuSidebar from "../components/MenuSideBar";
 
 // data ?? yeah data folder
 import { AUTHORS } from "../data/authors";
