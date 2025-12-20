@@ -1,0 +1,39 @@
+
+.appHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    color: var(--text);
+}
+
+.appHeaderTitle {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.appHeaderSeparator {
+    margin: 0 6px;
+    color: var(--muted);
+}
+
+.appHeaderMainText {
+    font-weight: 700;
+    color: var(--muted);
+}
+
+.appHeaderSubText {
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.appHeaderMenuButton {
+    font-size: 20px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--text)
+}

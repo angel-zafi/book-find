@@ -1,0 +1,83 @@
+
+.menuOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+    z-index: 999;
+    animation: menuOverlayFade 160ms ease-out;
+}
+
+.menuSidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    height: 100vh;
+    width: 280px;
+
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow);
+
+    padding: 18px 18px 24px;
+
+    animation: menuSlideIn 200ms ease-out;
+}
+
+.menuSidebarClose {
+    background: none;
+    border: none;
+    font-size: 18px;
+    cursor: pointer;
+
+    color: var(--text);
+    padding: 6px;
+
+    margin-left: auto;
+    display: block;
+}
+
+.menuSidebarNav {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.menuSidebarNav button {
+    text-align: left;
+    width: 100%;
+
+    background: none;
+    border: none;
+    padding: 10px 6px;
+
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.menuSidebarNav button:hover {
+    opacity: 0.75;
+}
+
+.menuSidebarDivider {
+    height: 1px;
+    background: var(--border);
+    margin: 12px 0;
+}
+
+.menuSidebarThemeToggle {
+    padding: 10px 6px;
+}
+
+
+
+@keyframes menuSlideIn {
+    from { transform: translateX(100%); }
+    to   { transform: translateX(0%); }
+}
+
+@keyframes menuOverlayFade {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
