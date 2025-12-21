@@ -90,7 +90,7 @@ function RequestBoxPage() {
                                 onChange = {(e) =>
                                     setAuthorInput(e.target.value)
                                 }
-                                placeholder="Author"
+                                placeholder = "Author"
                             />
                         </div>
 
@@ -127,7 +127,7 @@ function RequestBoxPage() {
                                     <h3 className = "requestTitle">
                                         {req.book_name}
                                     </h3>
-                                    <p className="requestAuthor">
+                                    <p className = "requestAuthor">
                                         {req.author_name}
                                     </p>
                                 </div>

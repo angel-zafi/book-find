@@ -107,7 +107,7 @@ function BookDetails() {
                     <p className = "bookDetailsDescription"> {book.description} </p>
 
                     {/* num of copies */}
-                    <div className="bookDetailsCopiesPill">
+                    <div className = "bookDetailsCopiesPill">
                     {copiesText}
                     </div>
 
