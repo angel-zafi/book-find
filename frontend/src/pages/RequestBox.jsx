@@ -1,8 +1,9 @@
 import React, { useState } from "react";
+import "../css/requestbox.css"
 
 // componetns
 import Header from "../components/Header";
-import MenuSidebar from "../components/MenuSidebar";
+import MenuSidebar from "../components/MenuSideBar";
 
 // data ?? yeah data folder
 import { REQUESTS } from "../data/requests";
@@ -89,7 +90,7 @@ function RequestBoxPage() {
                                 onChange = {(e) =>
                                     setAuthorInput(e.target.value)
                                 }
-                                placeholder="Author"
+                                placeholder = "Author"
                             />
                         </div>
 
@@ -126,7 +127,7 @@ function RequestBoxPage() {
                                     <h3 className = "requestTitle">
                                         {req.book_name}
                                     </h3>
-                                    <p className="requestAuthor">
+                                    <p className = "requestAuthor">
                                         {req.author_name}
                                     </p>
                                 </div>

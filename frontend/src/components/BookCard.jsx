@@ -2,6 +2,7 @@
 
 import React from "react";
 import { Link } from "react-router";
+import "../css/bookcard.css"
 
 function BookCard({ book }) {
   const isBorrowed = book.status === "borrowed";

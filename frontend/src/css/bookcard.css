@@ -1,0 +1,68 @@
+
+.bookCardLink {
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
+.bookCard {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    padding-bottom: 14px;
+    transition: transform 120ms ease, box-shadow 120ms ease;
+}
+
+.bookCard:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow)
+}
+
+.bookCardCover {
+    height: 120px;
+    background: var(--cover);
+}
+
+.bookCardTitle {
+    margin: 14px 12px 6px;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    color: var(--text);
+}
+
+.bookCardAuthor {
+    margin: 0 12px 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-align: center;
+    color: var(--text);
+}
+
+.bookCardDescription {
+    margin: 0 16px 12px;
+    font-size: 12px;
+    line-height: 1.35;
+    color: var(--muted);
+    min-height: 70px;
+}
+
+.bookCardCopies {
+    margin: 0 auto;
+    width: fit-content;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--pill);
+    color: var(--text);
+    font-size: 11px;
+    text-align: center;
+}
+
+.bookCard.noCopies {
+    opacity: 0.55;
+}
+
+.bookCard.noCopies .bookCardCopies {
+    background: #e0e0e0;
+}

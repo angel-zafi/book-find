@@ -1,7 +1,7 @@
 
-/* search bar */
-
 import React from "react";
+
+import "../css/searchbar.css"
 
 function SearchBar({ value, onChange, onFilterClick }) {
     return (

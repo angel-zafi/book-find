@@ -3,7 +3,7 @@ import { useParams, useNavigate  } from "react-router";
 
 // componetns
 import Header from "../components/Header";
-import MenuSidebar from "../components/MenuSidebar";
+import MenuSidebar from "../components/MenuSideBar";
 
 // data ?? yeah data folder
 import { AUTHORS } from "../data/authors";
@@ -11,6 +11,7 @@ import { BOOK_COPIES } from "../data/bookCopies";
 import { BOOKS } from "../data/books";
 import { GENRES } from "../data/genres";
 import { RESERVATIONS } from "../data/reservations";
+
 
 function BookDetails() {
     const { bookId } = useParams(); // get from the url
@@ -107,7 +108,7 @@ function BookDetails() {
                     <p className = "bookDetailsDescription"> {book.description} </p>
 
                     {/* num of copies */}
-                    <div className="bookDetailsCopiesPill">
+                    <div className = "bookDetailsCopiesPill">
                     {copiesText}
                     </div>
 

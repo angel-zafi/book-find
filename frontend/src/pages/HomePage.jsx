@@ -3,7 +3,7 @@ import React, { useMemo, useState } from "react";
 
 // componetns
 import Header from "../components/Header";
-import MenuSidebar from "../components/MenuSidebar";
+import MenuSidebar from "../components/MenuSideBar";
 import FilterModal from "../components/FilterModal";
 import SearchBar from "../components/SearchBar";
 import BookCard from "../components/BookCard";
@@ -14,6 +14,9 @@ import { BOOK_COPIES } from "../data/bookCopies";
 import { BOOKS } from "../data/books";
 import { GENRES } from "../data/genres";
 import { RESERVATIONS } from "../data/reservations";
+
+// csss
+import "../css/homepage.css"
 
 // alphabeticla sort
 function getRangeFromTitle(title) {

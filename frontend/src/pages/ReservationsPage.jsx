@@ -1,18 +1,22 @@
 
-// src/pages/ReservationsPage.jsx
 import React, { useMemo, useState } from "react";
+import "../css/reservation.css"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faTrash } from "@fortawesome/free-solid-svg-icons";
 
+// componetns
 import Header from "../components/Header";
-import MenuSidebar from "../components/MenuSidebar";
+import MenuSidebar from "../components/MenuSideBar";
 
+// data ?? yeah data folder
 import { BOOKS } from "../data/books";
 import { AUTHORS } from "../data/authors";
 import { RESERVATIONS } from "../data/reservations";
 
+
 function ReservationsPage() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-    // build view model: join reservations with book + author
     const initialReservations = useMemo(() => {
         return RESERVATIONS.map((res, index) => {
         const book = BOOKS.find((b) => b.book_id === res.book_id);
@@ -24,11 +28,11 @@ function ReservationsPage() {
             reservation_id:
             res.reservation_id ||
             res.id ||
-            `RES-${index + 1}`, // fallback id
+            `RES-${index + 1}`, // the id thing
             bookTitle: book ? book.title : "Unknown title",
             authorName: author ? author.author_name : "Unknown author",
-            startDate: res.borrow_date || "", // adjust to your field names if needed
-            endDate: res.return_date || "",   // adjust if needed
+            startDate: res.borrow_date || "", 
+            endDate: res.return_date || "",   
         };
         });
     }, []);
@@ -107,27 +111,27 @@ function ReservationsPage() {
                 return (
                 <article
                     key={res.reservation_id}
-                    className="reservationCard"
+                    className = "reservationCard"
                 >
-                    <div className="reservationCardMain">
-                    <div className="reservationBookCover" />
+                    <div className = "reservationCardMain">
+                    <div className = "reservationBookCover" />
 
-                    <div className="reservationText">
-                        <h2 className="reservationBookTitle">
+                    <div className = "reservationText">
+                        <h2 className = "reservationBookTitle">
                         {res.bookTitle}
                         </h2>
-                        <h3 className="reservationBookAuthor">
+                        <h3 className = "reservationBookAuthor">
                         by {res.authorName}
                         </h3>
 
-                        <div className="reservationDates">
+                        <div className = "reservationDates">
                         {isEditing ? (
                             <>
                             <input
-                                type="text"
-                                placeholder="DD/MM/YYYY"
-                                value={editValues.startDate}
-                                onChange={(e) =>
+                                type = "text"
+                                placeholder = "DD/MM/YYYY"
+                                value = {editValues.startDate}
+                                onChange = {(e) =>
                                 setEditValues((prev) => ({
                                     ...prev,
                                     startDate: e.target.value,
@@ -136,10 +140,10 @@ function ReservationsPage() {
                             />
                             <span> to </span>
                             <input
-                                type="text"
-                                placeholder="DD/MM/YYYY"
-                                value={editValues.endDate}
-                                onChange={(e) =>
+                                type = "text"
+                                placeholder = "DD/MM/YYYY"
+                                value = {editValues.endDate}
+                                onChange = {(e) =>
                                 setEditValues((prev) => ({
                                     ...prev,
                                     endDate: e.target.value,
@@ -147,7 +151,7 @@ function ReservationsPage() {
                                 }
                             />
                             </>
-                        ) : (
+                        ) : ( // :(
                             <>
                             <span>
                                 {res.startDate || "DD/MM/YYYY"}
@@ -162,25 +166,25 @@ function ReservationsPage() {
                     </div>
                     </div>
 
-                    <footer className="reservationCardFooter">
-                    <span className="reservationIndex">
+                    <footer className = "reservationCardFooter">
+                    <span className = "reservationIndex">
                         Reservation {index + 1}
                     </span>
 
-                    <div className="reservationActions">
+                    <div className = "reservationActions">
                         {isEditing ? (
                         <>
                             <button
-                            type="button"
-                            className="reservationEditButton"
+                            type = "button"
+                            className = "reservationEditButton"
                             onClick={() => saveEdit(res.reservation_id)}
                             >
                             Save
                             </button>
                             <button
-                            type="button"
-                            className="reservationCancelButton"
-                            onClick={cancelEdit}
+                            type = "button"
+                            className = "reservationCancelButton"
+                            onClick = {cancelEdit}
                             >
                             Cancel
                             </button>
@@ -188,20 +192,20 @@ function ReservationsPage() {
                         ) : (
                         <>
                             <button
-                            type="button"
-                            className="reservationEditButton"
-                            onClick={() => startEdit(res)}
+                            type = "button"
+                            className = "reservationEditButton"
+                            onClick = {() => startEdit(res)}
                             >
                             Edit
                             </button>
                             <button
-                            type="button"
-                            className="reservationDeleteButton"
-                            onClick={() =>
+                            type = "button"
+                            className = "reservationDeleteButton"
+                            onClick = {() =>
                                 deleteReservation(res.reservation_id)
                             }
                             >
-                            🗑
+                            <FontAwesomeIcon icon={faTrash} />
                             </button>
                         </>
                         )}

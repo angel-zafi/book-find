@@ -2,6 +2,8 @@
 import React from "react";
 import { useNavigate } from "react-router";
 
+import "../css/header.css"
+
 function Header({
     primary,
     secondary,
