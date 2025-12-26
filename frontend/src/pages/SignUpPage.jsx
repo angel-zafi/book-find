@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router";
 
 import Header from "../components/Header";
-import MenuSidebar from "../components/MenuSidebar";
+import MenuSidebar from "../components/MenuSideBar";
 import { useAuth } from "../auth/AuthContext";
 
 function SignUpPage() {

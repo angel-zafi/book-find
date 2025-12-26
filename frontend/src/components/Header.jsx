@@ -2,7 +2,7 @@
 import React from "react";
 import { useNavigate } from "react-router";
 
-import "../../public/css/header.css"
+import "../css/header.css"
 
 function Header({
     primary,

@@ -1,10 +1,8 @@
 
 import React, { useMemo, useState } from "react";
-import "../../public/css/reservation.css"
-
+import "../css/reservation.css"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
-
 
 // componetns
 import Header from "../components/Header";
@@ -14,6 +12,7 @@ import MenuSidebar from "../components/MenuSideBar";
 import { BOOKS } from "../data/books";
 import { AUTHORS } from "../data/authors";
 import { RESERVATIONS } from "../data/reservations";
+
 
 function ReservationsPage() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);

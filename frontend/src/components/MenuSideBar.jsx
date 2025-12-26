@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 
-import "../../public/css/menubar.css"
+import "../css/menubar.css"
 
 function MenuSidebar({ isOpen, onClose }) {
     const navigate = useNavigate();
