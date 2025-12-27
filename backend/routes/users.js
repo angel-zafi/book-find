@@ -242,24 +242,24 @@ router.get("/", async (req, res) => {
  *         description: User not found
  */
 router.get("/:id", async (req, res) => {
-  try {
-    // Get user ID from req.params.id
-    const userId = req.params.id;
+    try {
+        // Get user ID from req.params.id
+        const userId = req.params.id;
 
-    // Fetch the specific user from the database
-    const user = await User.findById(userId, { passwordHash: 0 });
+        // Fetch the specific user from the database
+        const user = await User.findById(userId, { passwordHash: 0 });
 
-    // If user not found, return 404
-    if (!user) {
-      return res.status(404).json({ message: "User not found" });
+        // If user not found, return 404
+        if (!user) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        // Return the user
+        res.json(user);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Server error" });
     }
-
-    // Return the user
-    res.json(user);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
-  }
 });
 
 
@@ -296,31 +296,31 @@ router.get("/:id", async (req, res) => {
  *         description: User not found
  */
 router.put("/:id", async (req, res) => {
-  try {
-    // Get user ID from req.params.id
-    const userId = req.params.id;
+    try {
+        // Get user ID from req.params.id
+        const userId = req.params.id;
 
-    // Get updated data from req.body
-    const updatedData = req.body;
+        // Get updated data from req.body
+        const updatedData = req.body;
 
-    // Update the user in the database
-    const updatedUser = await User.findByIdAndUpdate(
-      userId,
-      updatedData,
-      { new: true, runValidators: true }
-    );
+        // Update the user in the database
+        const updatedUser = await User.findByIdAndUpdate(
+            userId,
+            updatedData,
+            { new: true, runValidators: true }
+        );
 
-    // If user not found, return 404
-    if (!updatedUser) {
-      return res.status(404).json({ message: "User not found" });
+        // If user not found, return 404
+        if (!updatedUser) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        // Return the updated user
+        res.json(updatedUser);
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Server error" });
     }
-
-    // Return the updated user
-    res.json(updatedUser);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
-  }
 });
 
 
@@ -344,27 +344,27 @@ router.put("/:id", async (req, res) => {
  *         description: User not found
  */
 router.delete("/:id", async (req, res) => {
-  try {
-    // Get user ID from request parameters
-    const userId = req.params.id;
+    try {
+        // Get user ID from request parameters
+        const userId = req.params.id;
 
-    // Remove the user from the database
-    const deletedUser = await User.findByIdAndDelete(userId);
+        // Remove the user from the database
+        const deletedUser = await User.findByIdAndDelete(userId);
 
-    // If user not found, return 404
-    if (!deletedUser) {
-      return res.status(404).json({ message: "User not found" });
+        // If user not found, return 404
+        if (!deletedUser) {
+            return res.status(404).json({ message: "User not found" });
+        }
+
+        // Return success message
+        res.json({
+            message: "User deleted successfully",
+            user: deletedUser,
+        });
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: "Server error" });
     }
-
-    // Return success message
-    res.json({
-      message: "User deleted successfully",
-      user: deletedUser,
-    });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error" });
-  }
 })
 
 
