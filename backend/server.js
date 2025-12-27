@@ -1,10 +1,31 @@
 import express from "express";
 import cors from "cors";
 
+import dotenv from "dotenv";
+import mongoose from "mongoose";
+
+import usersRouter from "./routes/users.js";
+import reservationsRouter from "./routes/reservations.js";
+
+// Import Swagger UI libraries
+import swaggerUi from "swagger-ui-express";
+import swaggerJsdoc from "swagger-jsdoc";
+
+
 const app = express();
 
 // Enables CORS so your front-end can access your backend API without browser blocking it.
 app.use(cors());
+
+
+dotenv.config(); // Load environment variables from .env
+
+// MongoDB Connection
+// Access MongoDB URI from the environment variable
+mongoose
+    .connect(process.env.MONGO_URI)
+    .then(() => console.log("MongoDB Connected"))
+    .catch((err) => console.log(err));
 
 // Allows Express to parse JSON data from incoming requests
 app.use(express.json());
@@ -12,13 +33,39 @@ app.use(express.urlencoded({ extended: false }));
 
 // Initial route to test if your backend server is running properly
 app.get("/", async (req, res) => {
-    res.send("<h1>Welcome to my API! The server is running successfully.</h1>");
+  res.send("<h1>Welcome to my API! The server is running successfully.</h1>");
 });
+
+// api routes
+app.use("/users", usersRouter);
+app.use("/reservations", reservationsRouter);
 
 // Set port
 const PORT = process.env.PORT || 5050;
 
 // Start server
 app.listen(PORT, () => {
-    console.log(`Server running on http://localhost:${PORT}`);
+  console.log(`Server running on http://localhost:${PORT}`);
 });
+
+
+
+// Define swagger options
+const swaggerOptions = {
+    definition: {
+        openapi: "3.0.0",
+        info: {
+            title: "My API",
+            version: "1.0.0",
+            description: "API documentation for my project",
+        },
+    },
+    apis: ["./routes/*.js"], // Path to your API route files
+};
+
+// Generate swagger documentation
+const swaggerDocs = swaggerJsdoc(swaggerOptions);
+
+// Use app.use() to mount the Swagger UI to /api-docs:
+app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(swaggerDocs));
+

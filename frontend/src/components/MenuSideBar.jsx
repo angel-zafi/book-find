@@ -49,7 +49,6 @@ function MenuSidebar({ isOpen, onClose }) {
 
                 <nav className = "menuSidebarNav">
                     <button onClick = {() => goTo("/profile")}> Profile </button>
-                    <button onClick = {() => goTo("/bookmarks")}> Bookmarks </button>
                     <button onClick = {() => goTo("/reservations")}> Reservations </button>
                     <button
                         className="menuSidebarThemeToggle"
