@@ -1,11 +1,15 @@
-
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-
-import "../css/menubar.css"
+import { useAuth } from "../auth/AuthContext";
+import "../css/menubar.css";
 
 function MenuSidebar({ isOpen, onClose }) {
     const navigate = useNavigate();
+
+    const auth = useAuth();
+    const currentUser = auth?.currentUser;
+    const logout = auth?.logout;
+
     const [visible, setVisible] = useState(isOpen);
     const [closing, setClosing] = useState(false);
 
@@ -18,16 +22,16 @@ function MenuSidebar({ isOpen, onClose }) {
 
     function goTo(path) {
         navigate(path);
-        startClose()
+        startClose();
     }
-    
+
     function startClose() {
         setClosing(true);
         setTimeout(() => {
             setVisible(false);
             setClosing(false);
             onClose();
-        }, 200); 
+        }, 200);
     }
 
     function toggleTheme() {
@@ -41,22 +45,51 @@ function MenuSidebar({ isOpen, onClose }) {
     if (!visible) return null;
 
     return (
-        <div className = {`menuOverlay ${closing ? "closing" : ""}`} onClick = { startClose }>
-            <aside className = {`menuSidebar ${closing ? "closing" : ""}`} onClick = {(e) => e.stopPropagation()}>
-                <button className = "menuSidebarClose" onClick = { startClose }>
+        <div
+            className={`menuOverlay ${closing ? "closing" : ""}`}
+            onClick={startClose}
+        >
+            <aside
+                className={`menuSidebar ${closing ? "closing" : ""}`}
+                onClick={(e) => e.stopPropagation()}
+            >
+                <button className="menuSidebarClose" onClick={startClose}>
                     ✕
                 </button>
 
-                <nav className = "menuSidebarNav">
-                    <button onClick = {() => goTo("/profile")}> Profile </button>
-                    <button onClick = {() => goTo("/reservations")}> Reservations </button>
+                <nav className="menuSidebarNav">
+                    <button onClick={() => goTo("/profile")}>Profile</button>
+                    <button onClick={() => goTo("/reservations")}>
+                        Reservations
+                    </button>
+
                     <button
                         className="menuSidebarThemeToggle"
-                        onClick = {toggleTheme}
+                        onClick={toggleTheme}
                     >
                         {isDark ? "Light Mode" : "Dark Mode"}
                     </button>
-                    <button> Log Out </button>
+
+                    {currentUser ? (
+                        <button
+                            onClick={() => {
+                                logout();
+                                navigate("/");
+                                startClose();
+                            }}
+                        >
+                            Log Out
+                        </button>
+                    ) : (
+                        <button
+                            onClick={() => {
+                                navigate("/login");
+                                startClose();
+                            }}
+                        >
+                            Log In
+                        </button>
+                    )}
                 </nav>
             </aside>
         </div>

@@ -76,146 +76,146 @@ function ReservationsPage() {
     }
 
     return (
-        <div className="reservationsPage">
-        {/* top bar */}
-        <Header
-            primary="BookEasy"
-            secondary="Request Box"
-            emphasize="primary"
-            onMenuClick={() => setIsMenuOpen(true)}
-        />
+        <div className = "reservationsPage">
+            {/* top bar */}
+            <Header
+            primary = "BookEasy"
+            secondary = "Request Box"
+            emphasize = "primary"
+            onMenuClick = {() => setIsMenuOpen(true)}
+            />
 
-        <MenuSidebar
-            isOpen={isMenuOpen}
-            onClose={() => setIsMenuOpen(false)}
-        />
+            <MenuSidebar
+            isOpen = {isMenuOpen}
+            onClose = {() => setIsMenuOpen(false)}
+            />
 
-        <main className="reservationsContent">
-            <h1 className="reservationsTitle">Reservations</h1>
+            <main className = "reservationsContent">
+                <h1 className = "reservationsTitle"> Reservations </h1>
 
-            <p className="reservationsInfoText">
-            You can have up to {maxReservations} reservations at a time.{" "}
-            {canAddMore
-                ? `You may create ${maxReservations - reservations.length} more reservation(s).`
-                : "You have reached the maximum number of reservations."}
-            </p>
+                <p className = "reservationsInfoText">
+                You can have up to {maxReservations} reservations at a time.{" "}
+                {canAddMore
+                    ? `You may create ${maxReservations - reservations.length} more reservation(s).`
+                    : "You have reached the maximum number of reservations."}
+                </p>
 
-            <section className="reservationsList">
-            {reservations.length === 0 && (
-                <p>You have no reservations yet.</p>
-            )}
+                <section className = "reservationsList">
+                {reservations.length === 0 && (
+                    <p> You have no reservations yet ! </p>
+                )}
 
-            {reservations.map((res, index) => {
-                const isEditing = editingId === res.reservation_id;
+                {reservations.map((res, index) => {
+                    const isEditing = editingId === res.reservation_id;
 
-                return (
-                <article
-                key={res.reservation_id}
-                className = "reservationCard"
-                >
-                    <div className = "reservationCardMain">
-                    <div className = "reservationBookCover" />
+                    return (
+                    <article
+                    key = {res.reservation_id}
+                    className = "reservationCard"
+                    >
+                        <div className = "reservationCardMain">
+                        <div className = "reservationBookCover" />
 
-                    <div className = "reservationText">
-                        <h2 className = "reservationBookTitle">
-                        {res.bookTitle}
-                        </h2>
-                        <h3 className = "reservationBookAuthor">
-                        by {res.authorName}
-                        </h3>
+                        <div className = "reservationText">
+                            <h2 className = "reservationBookTitle">
+                            {res.bookTitle}
+                            </h2>
+                            <h3 className = "reservationBookAuthor">
+                            by {res.authorName}
+                            </h3>
 
-                        <div className = "reservationDates">
-                        {isEditing ? (
-                            <>
-                            <input
-                                type = "text"
-                                placeholder = "DD/MM/YYYY"
-                                value = {editValues.startDate}
-                                onChange = {(e) =>
-                                setEditValues((prev) => ({
-                                    ...prev,
-                                    startDate: e.target.value,
-                                }))
-                                }
-                            />
-                            <span> to </span>
-                            <input
-                                type = "text"
-                                placeholder = "DD/MM/YYYY"
-                                value = {editValues.endDate}
-                                onChange = {(e) =>
-                                setEditValues((prev) => ({
-                                    ...prev,
-                                    endDate: e.target.value,
-                                }))
-                                }
-                            />
-                            </>
-                        ) : ( // :(
-                            <>
-                            <span>
-                                {res.startDate || "DD/MM/YYYY"}
-                            </span>
-                            <span> to </span>
-                            <span>
-                                {res.endDate || "DD/MM/YYYY"}
-                            </span>
-                            </>
-                        )}
+                            <div className = "reservationDates">
+                            {isEditing ? (
+                                <>
+                                <input
+                                    type = "text"
+                                    placeholder = "DD/MM/YYYY"
+                                    value = {editValues.startDate}
+                                    onChange = {(e) =>
+                                    setEditValues((prev) => ({
+                                        ...prev,
+                                        startDate: e.target.value,
+                                    }))
+                                    }
+                                />
+                                <span> to </span>
+                                <input
+                                    type = "text"
+                                    placeholder = "DD/MM/YYYY"
+                                    value = {editValues.endDate}
+                                    onChange = {(e) =>
+                                    setEditValues((prev) => ({
+                                        ...prev,
+                                        endDate: e.target.value,
+                                    }))
+                                    }
+                                />
+                                </>
+                            ) : ( // :(
+                                <>
+                                <span>
+                                    {res.startDate || "DD/MM/YYYY"}
+                                </span>
+                                <span> to </span>
+                                <span>
+                                    {res.endDate || "DD/MM/YYYY"}
+                                </span>
+                                </>
+                            )}
+                            </div>
                         </div>
-                    </div>
-                    </div>
+                        </div>
 
-                    <footer className = "reservationCardFooter">
-                    <span className = "reservationIndex">
-                        Reservation {index + 1}
-                    </span>
+                        <footer className = "reservationCardFooter">
+                        <span className = "reservationIndex">
+                            Reservation {index + 1}
+                        </span>
 
-                    <div className = "reservationActions">
-                        {isEditing ? (
-                        <>
-                            <button
-                            type = "button"
-                            className = "reservationEditButton"
-                            onClick={() => saveEdit(res.reservation_id)}
-                            >
-                            Save
-                            </button>
-                            <button
-                            type = "button"
-                            className = "reservationCancelButton"
-                            onClick = {cancelEdit}
-                            >
-                            Cancel
-                            </button>
-                        </>
-                        ) : (
-                        <>
-                            <button
-                            type = "button"
-                            className = "reservationEditButton"
-                            onClick = {() => startEdit(res)}
-                            >
-                            Edit
-                            </button>
-                            <button
-                            type = "button"
-                            className = "reservationDeleteButton"
-                            onClick = {() =>
-                                deleteReservation(res.reservation_id)
-                            }
-                            >
-                            <FontAwesomeIcon icon={faTrash} />
-                            </button>
-                        </>
-                        )}
-                    </div>
-                    </footer>
-                </article>
-                );
-            })}
-            </section>
-        </main>
+                        <div className = "reservationActions">
+                            {isEditing ? (
+                            <>
+                                <button
+                                type = "button"
+                                className = "reservationEditButton"
+                                onClick={() => saveEdit(res.reservation_id)}
+                                >
+                                Save
+                                </button>
+                                <button
+                                type = "button"
+                                className = "reservationCancelButton"
+                                onClick = {cancelEdit}
+                                >
+                                Cancel
+                                </button>
+                            </>
+                            ) : (
+                            <>
+                                <button
+                                type = "button"
+                                className = "reservationEditButton"
+                                onClick = {() => startEdit(res)}
+                                >
+                                Edit
+                                </button>
+                                <button
+                                type = "button"
+                                className = "reservationDeleteButton"
+                                onClick = {() =>
+                                    deleteReservation(res.reservation_id)
+                                }
+                                >
+                                <FontAwesomeIcon icon={faTrash} />
+                                </button>
+                            </>
+                            )}
+                        </div>
+                        </footer>
+                    </article>
+                    );
+                })}
+                </section>
+            </main>
         </div>
     );
 }

@@ -46,7 +46,7 @@ function SignUpPage() {
 
             <main className = "authContent">
                 <section className = "authCard">
-                    <h1 className = "authTitle"> Create an account </h1>
+                    <h1 className = "authTitle"> Create an account ! </h1>
 
                     <form className = "authForm" onSubmit={handleSubmit}>
                         <label>
@@ -86,6 +86,13 @@ function SignUpPage() {
                         <button type = "submit" className = "authSubmitButton">
                             Sign Up
                         </button>
+
+                        <div className = "authAlt">
+                            Already have an account ?{" "}
+                            <button type = "button" onClick = {() => navigate("/login")}>
+                                Log in !
+                            </button>
+                        </div>
                     </form>
                 </section>
             </main>

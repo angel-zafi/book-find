@@ -74,6 +74,13 @@ function LoginPage() {
                         <button type = "submit" className = "authSubmitButton">
                             Log In
                         </button>
+                        
+                        <div className = "authAlt">
+                            Don’t have an account ?{" "}
+                            <button type = "button" onClick = {() => navigate("/signup")}>
+                                Sign up !
+                            </button>
+                        </div>
                     </form>
                 </section>
             </main>
