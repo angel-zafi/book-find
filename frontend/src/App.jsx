@@ -14,6 +14,7 @@ import SignUpPage from "./pages/SignUpPage";
 import LoginPage from "./pages/LoginPage";
 
 import { AuthProvider } from "./auth/AuthContext";
+import ProfilePage from "./pages/ProfilePage";
 
 const App = () => {
   return (
@@ -27,9 +28,10 @@ const App = () => {
           <Route path = "/reservationForm" element = {<ReservationForm />} /> 
           <Route path = "/reservations" element = {<ReservationsPage />} />
 
-          { /* auth */ }
+          { /* user stuff */ }
           <Route path = "/signup" element = {<SignUpPage />} />
           <Route path = "/login" element = {<LoginPage />} />
+          <Route path = "/profile" element = {<ProfilePage />} />
         </Routes>
       </AuthProvider>
     </>

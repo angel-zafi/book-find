@@ -1,0 +1,103 @@
+/* Profile page layout - matches your clean boxed look */
+
+.profilePage {
+  min-height: 100vh;
+  background: var(--bg, #ffffff);
+  color: var(--text, #2b2b2b);
+}
+
+.profileContent {
+  min-height: calc(100vh - 70px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 56px 18px 48px;
+}
+
+/* the big centered rectangle */
+.profileCard {
+  width: min(760px, 92vw);
+  min-height: 300px;
+  border: 1px solid var(--border, #cfc5c5);
+  background: var(--surface, #ffffff);
+  padding: 46px 64px 38px;
+  box-sizing: border-box;
+}
+
+/* text block (left aligned) */
+.profileInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.profileLine {
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+.profileName {
+  font-weight: 700;
+}
+
+.profileEmail {
+  font-weight: 600;
+}
+
+.profileSpacer {
+  height: 46px;
+}
+
+.profileCreated {
+  font-weight: 700;
+}
+
+/* horizontal divider */
+.profileDivider {
+  margin: 30px 0 22px;
+  height: 1px;
+  background: var(--text, #2b2b2b);
+  opacity: 0.9;
+}
+
+/* logout button centered */
+.profileLogoutBtn {
+  display: block;
+  margin: 0 auto;
+  background: transparent;
+  border: 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text, #2b2b2b);
+  cursor: pointer;
+  padding: 10px 12px;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.profileLogoutBtn:hover {
+  transform: translateY(-1px);
+  opacity: 0.85;
+}
+
+.profileLogoutBtn:active {
+  transform: translateY(0px);
+  opacity: 0.75;
+}
+
+.profileHint {
+  margin-top: 16px;
+  text-align: center;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+/* responsive: mimic the roomy padding but not overflow */
+@media (max-width: 600px) {
+  .profileCard {
+    padding: 34px 22px 28px;
+  }
+
+  .profileSpacer {
+    height: 34px;
+  }
+}

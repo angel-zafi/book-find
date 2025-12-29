@@ -81,7 +81,7 @@ function ReservationsPage() {
         <Header
             primary="BookEasy"
             secondary="Request Box"
-            emphasize="secondary"
+            emphasize="primary"
             onMenuClick={() => setIsMenuOpen(true)}
         />
 
@@ -110,8 +110,8 @@ function ReservationsPage() {
 
                 return (
                 <article
-                    key={res.reservation_id}
-                    className = "reservationCard"
+                key={res.reservation_id}
+                className = "reservationCard"
                 >
                     <div className = "reservationCardMain">
                     <div className = "reservationBookCover" />

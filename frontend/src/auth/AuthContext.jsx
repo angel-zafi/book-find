@@ -3,17 +3,9 @@ import React, { createContext, useContext, useEffect, useState } from "react";
 
 const AuthContext = createContext(null);
 
-function loadUsers() {
-  const stored = localStorage.getItem("bookeasy_users");
-  return stored ? JSON.parse(stored) : [];
-}
-
-function saveUsers(users) {
-  localStorage.setItem("bookeasy_users", JSON.stringify(users));
-}
+const API_BASE = "http://localhost:5050"; // change if needed
 
 export function AuthProvider({ children }) {
-  const [users, setUsers] = useState(loadUsers);
   const [currentUser, setCurrentUser] = useState(null);
 
   // load current user on first render
@@ -25,48 +17,53 @@ export function AuthProvider({ children }) {
   // keep current user in localStorage
   useEffect(() => {
     if (currentUser) {
-      localStorage.setItem(
-        "bookeasy_current_user",
-        JSON.stringify(currentUser)
-      );
+      localStorage.setItem("bookeasy_current_user", JSON.stringify(currentUser));
     } else {
       localStorage.removeItem("bookeasy_current_user");
     }
   }, [currentUser]);
 
-  function signup({ name, email, password }) {
-    // check if email already used
-    if (users.some((u) => u.email === email)) {
-      throw new Error("Email is already registered");
-    }
+  async function signup({ name, email, password }) {
+    const res = await fetch(`${API_BASE}/users`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, password }),
+    });
 
-    // simple unique user id
-    const user_id = `U${String(users.length + 1).padStart(4, "0")}`;
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Signup failed");
 
-    const newUser = { user_id, name, email, password };
-    const updated = [...users, newUser];
-    setUsers(updated);
-    saveUsers(updated);
-    setCurrentUser(newUser);
-    return newUser;
+    // depending on your backend response, adjust:
+    // if backend returns savedUser directly:
+    // setCurrentUser(data);
+    // if backend returns { user: ... }:
+    const user = data.user ?? data;
+
+    setCurrentUser(user);
+    return user;
   }
 
-  function login({ email, password }) {
-    const existing = users.find(
-      (u) => u.email === email && u.password === password
-    );
-    if (!existing) {
-      throw new Error("Invalid email or password");
-    }
-    setCurrentUser(existing);
-    return existing;
+  async function login({ email, password }) {
+    const res = await fetch(`${API_BASE}/users/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || "Login failed");
+
+    const user = data.user ?? data;
+
+    setCurrentUser(user);
+    return user;
   }
 
   function logout() {
     setCurrentUser(null);
   }
 
-  const value = { currentUser, users, signup, login, logout };
+  const value = { currentUser, signup, login, logout };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
