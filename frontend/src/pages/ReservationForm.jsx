@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import React, { useMemo, useState, useEffect } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 
 // componetns
 import Header from "../components/Header";
@@ -74,7 +74,7 @@ function ReservationForm() {
         book ? book.availableCopies : 0
     );
 
-    React.useEffect(() => {
+    useEffect(() => {
         setAvailableCopies(book ? book.availableCopies : 0);
     }, [book]);
 

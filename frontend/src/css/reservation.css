@@ -1,144 +1,295 @@
-
-.reservationsPage {
-  min-height: 100vh;
-  background: var(--bg);
-  color: var(--text);
+.reservationPage {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
 }
 
-.reservationsContent {
-  max-width: 920px;
-  margin: 0 auto;
-  padding: 34px 28px 70px;
+.reservationContent {
+  max-width: 1040px;
+  margin: 18px auto 0;
+  padding: 18px;
+  position: relative;
+  box-sizing: border-box;
 }
 
-.reservationsTitle {
-  margin: 0 0 14px;
-  font-size: 28px;
-  font-weight: 700;
+/* Back arrow (left side) */
+.reservationBackButton {
+  position: absolute;
+  left: 6px;
+  top: 10px;
+
+  width: 34px;
+  height: 34px;
+  padding: 0;
+
+  border: none;
+  background: transparent;
   color: var(--muted);
+
+  display: grid;
+  place-items: center;
+
+  cursor: pointer;
+  font-size: 18px;
+}
+.reservationBackButton:hover {
+  color: var(--text);
+  opacity: 1;
+  transform: translateX(-1px);
 }
 
-.reservationsList {
+/* Outer framed panel */
+.reservationShell {
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 26px;
+  box-sizing: border-box;
+
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 48px;
+  align-items: start;
+
+  min-height: 520px;
+}
+
+/* =========================
+   LEFT: Book pane
+   ========================= */
+.reservationBookPane {
   display: flex;
   flex-direction: column;
-  gap: 18px;
-}
-
-.reservationCard {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 14px;
-}
-
-.reservationCardMain {
-  display: flex;
-  gap: 16px;
   align-items: center;
 }
 
 .reservationBookCover {
-  width: 110px;
-  height: 120px;
+  width: 190px;
+  height: 230px;
   background: var(--cover);
-  border: 1px solid var(--border);
-  flex-shrink: 0;
+  border-radius: 2px;
+  box-shadow: var(--shadow);
 }
 
-.reservationText {
-  flex: 1;
+.reservationBookMeta {
+  width: 100%;
+  max-width: 240px;
+  margin-top: 10px;
+  text-align: center;
 }
 
 .reservationBookTitle {
-  font-size: 16px;
-  font-weight: 700;
-  color: var(--text);
+  margin: 10px 0 4px;
+  font-size: 18px;
+  font-weight: 800;
 }
 
 .reservationBookAuthor {
+  margin: 0 0 10px;
   font-size: 14px;
-  font-weight: 600;
-  margin-left: clamp(18px, 18vw, 140px);
+  font-weight: 700;
   color: var(--text);
+  opacity: 0.95;
 }
 
-.reservationDates {
-  margin-top: 20px;
-  font-size: 14px;
-  color: var(--muted);
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.reservationDates input {
-  width: 130px;
-  padding: 8px 10px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+.reservationBookDescription {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
   color: var(--text);
-  border-radius: 8px;
+  opacity: 0.95;
+  text-align: left; /* matches screenshot “block” feel */
 }
 
-.reservationDates input::placeholder {
-  color: var(--placeholder);
-}
-
-.reservationCardFooter {
-  margin-top: 10px;
-  display: flex;
-  justify-content: space-between;
+/* Copies pill under left pane */
+.reservationCopiesPill {
+  margin-top: 16px;
+  display: inline-flex;
   align-items: center;
-}
+  justify-content: center;
 
-.reservationIndex {
-  font-size: 14px;
-  color: var(--muted);
-  font-weight: 600;
-}
-
-.reservationActions {
-  display: flex;
-  gap: 10px;
-}
-
-.reservationEditButton {
-  height: 28px;
-  padding: 0 16px;
+  height: 26px;
+  padding: 0 18px;
   border-radius: 999px;
-  border: none;
+
   background: var(--pill);
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
+  color: var(--muted);
+
+  font-size: 11px;
+  user-select: none;
 }
 
-.reservationEditButton:hover {
-  filter: brightness(0.95);
+/* =========================
+   RIGHT: Form pane
+   ========================= */
+.reservationFormPane {
+  padding-top: 6px;
 }
 
-.reservationDeleteButton {
-  height: 28px;
-  min-width: 44px;
-  border-radius: 999px;
-  border: none;
-  background: var(--pill);
-  cursor: pointer;
+.reservationFormTitle {
+  margin: 0 0 6px;
+  font-size: 16px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.reservationHelpText {
+  margin: 0 0 18px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+
+/* Form structure */
+.reservationForm {
   display: flex;
+  flex-direction: column;
+  gap: 18px;
   align-items: center;
+}
+
+/* Label block */
+.reservationLabelBlock {
+  width: 100%;
+  max-width: 360px;
+}
+
+.reservationLabelText {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: left;
+}
+
+.reservationLabelText.muted {
+  opacity: 1;
+}
+
+/* Select row for DD/MM/YYYY */
+.reservationSelectRow {
+  display: flex;
+  gap: 12px;
   justify-content: center;
 }
 
+/* Shared input/select look */
+.reservationSelectRow select,
+.reservationWeeksSelect,
+.reservationReturnRow input {
+  height: 34px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 10px;
+  font-size: 12px;
+  box-sizing: border-box;
+}
 
+.reservationSelectRow select {
+  width: 86px; /* DD/MM/Year similar sizing */
+}
 
-@media (max-width: 520px) {
-  .reservationCardMain {
-    align-items: flex-start;
+.reservationSelectRow select:last-child {
+  width: 110px; /* YYYY */
+}
+
+/* Weeks dropdown (full width) */
+.reservationWeeksSelect {
+  width: 100%;
+}
+
+/* Return date row (readonly inputs) */
+.reservationReturnRow {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.reservationReturnRow input {
+  width: 86px;
+  text-align: center;
+  color: var(--muted);
+  background: var(--surface-2);
+}
+
+.reservationReturnRow input:last-child {
+  width: 110px;
+}
+
+/* Submit button centered near bottom */
+.reservationSubmitButton {
+  width: 75%;
+  max-width: 420px;
+  height: 52px;
+
+  border-radius: 18px;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+
+  font-weight: 800;
+  font-size: 14px;
+
+  cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease, background 120ms ease;
+  margin-top: 8px;
+}
+
+.reservationSubmitButton:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.reservationSubmitButton:active {
+  transform: translateY(0);
+}
+
+.reservationSubmitButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* =========================
+   Responsive
+   ========================= */
+@media (max-width: 920px) {
+  .reservationShell {
+    grid-template-columns: 1fr;
+    gap: 22px;
   }
 
-  .reservationBookAuthor {
-    margin-left: 0;
-    margin-top: 6px;
-    display: block;
+  .reservationBookMeta {
+    max-width: 360px;
+  }
+
+  .reservationLabelBlock {
+    max-width: 420px;
+  }
+
+  .reservationSubmitButton {
+    width: 100%;
+  }
+}
+
+@media (max-width: 520px) {
+  .reservationShell {
+    padding: 18px;
+  }
+
+  .reservationSelectRow,
+  .reservationReturnRow {
+    gap: 8px;
+  }
+
+  .reservationSelectRow select,
+  .reservationReturnRow input {
+    width: 78px;
+  }
+
+  .reservationSelectRow select:last-child,
+  .reservationReturnRow input:last-child {
+    width: 100px;
   }
 }

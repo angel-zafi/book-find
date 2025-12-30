@@ -1,5 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { useParams, useNavigate  } from "react-router";
+import { useParams, useNavigate } from "react-router-dom";
+
+// css stuff
+import "../css/bookdetail.css"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBackward } from "@fortawesome/free-solid-svg-icons";
 
 // componetns
 import Header from "../components/Header";
@@ -95,47 +100,52 @@ function BookDetails() {
                 className="bookDetailsBackButton"
                 onClick={() => navigate(-1)}
                 >
-                ←
+                <FontAwesomeIcon icon={faBackward} />
                 </button>
-                {/* info */}
-                <section className = "bookDetailsInfo">
-                <div className = "bookDetailsCover" />
 
-                <div className = "bookDetailsText">
-                    <h1 className = "bookDetailsTitle"> {book.title} </h1>
-                    <h2 className = "bookDetailsAuthor"> {book.authorName} </h2>
+                {/* LEFT */}
+                <section className="bookDetailsInfo">
+                    <div className="bookDetailsCover" />
 
-                    <p className = "bookDetailsDescription"> {book.description} </p>
-
-                    {/* num of copies */}
-                    <div className = "bookDetailsCopiesPill">
-                    {copiesText}
+                    <div className="bookDetailsText">
+                    <h1 className="bookDetailsTitle">{book.title}</h1>
+                    <h2 className="bookDetailsAuthor">{book.authorName}</h2>
+                    <p className="bookDetailsDescription">{book.description}</p>
                     </div>
-
-                    {/* genre */}
-                    {book.genres.length > 0 && (
-                    <p className = "bookDetailsGenres">
-                        Genres: {book.genres.join(", ")}
-                    </p>
-                    )}
-                </div>
                 </section>
-                    {/* location + actions */}
-                    <section className = "bookDetailsActions">
-                    <div className = "bookDetailsLocationBox">
-                        <h3> Location </h3>
-                        <p> {book.location} </p>
+
+                {/* RIGHT */}
+                <section className="bookDetailsActions">
+                    {/* bookmark icon top-right (CSS will make it look like icon) */}
+                    <button className="bookDetailsBookmarkButton" type="button" aria-label="Bookmark">
+                    Add to Bookmark
+                    </button>
+
+                    <div className="bookDetailsLocationBox">
+                    <h3>Location</h3>
+                    <p>{book.location}</p>
                     </div>
 
-                    <button 
-                    className = "bookDetailsReserveButton" 
-                    onClick = {() => goTo("/reservationForm")}>
-                        Make a Reservation
+                    {/* copies pill belongs here now */}
+                    <div className="bookDetailsCopiesPill">{copiesText}</div>
+
+                    <button
+                    className="bookDetailsReserveButton"
+                    onClick={() => navigate(`/reservationForm/${book.book_id}`)}
+                    >
+                    Make A <br /> RESERVATION
                     </button>
 
-                    <button className = "bookDetailsBookmarkButton">
-                        Add to Bookmark
-                    </button>
+                    {/* genre chips at the bottom */}
+                    {book.genres.length > 0 && (
+                    <div className="bookDetailsGenres">
+                        {book.genres.map((g) => (
+                        <span key={g} className="bookDetailsGenreChip">
+                            {g}
+                        </span>
+                        ))}
+                    </div>
+                    )}
                 </section>
             </main>
         </div>

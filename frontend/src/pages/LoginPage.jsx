@@ -21,10 +21,10 @@ function LoginPage() {
         setError("");
 
         try {
-        await login({ email, password });
-        navigate("/");
+            await login({ email, password });
+            navigate("/");
         } catch (err) {
-        setError(err.message);
+            setError(err.message);
         }
     }
 
