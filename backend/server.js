@@ -23,9 +23,14 @@ dotenv.config(); // Load environment variables from .env
 // MongoDB Connection
 // Access MongoDB URI from the environment variable
 mongoose
-    .connect(process.env.MONGO_URI)
-    .then(() => console.log("MongoDB Connected"))
-    .catch((err) => console.log(err));
+  .connect(process.env.MONGO_URI, {
+    dbName: "book_find_backend",
+  })
+  .then(() => {
+    console.log("MongoDB Connected");
+    console.log("Connected DB:", mongoose.connection.name);
+  })
+  .catch(console.error);
 
 // Allows Express to parse JSON data from incoming requests
 app.use(express.json());
