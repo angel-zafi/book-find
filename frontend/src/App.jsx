@@ -2,7 +2,8 @@
 import React from "react";
 import "./App.css";
 
-import { Routes, Route } from "react-router";
+import { Routes, Route } from "react-router-dom";
+
 
 // pagess
 import HomePage from "./pages/HomePage";
@@ -25,7 +26,7 @@ const App = () => {
           <Route path = "/" element = {<HomePage />} />
           <Route path = "/requestBox" element = {<RequestBoxPage />} />
           <Route path = "/books/:bookId" element = {<BookDetails />} />
-          <Route path = "/reservationForm" element = {<ReservationForm />} /> 
+          <Route path="/reservationForm/:bookId" element={<ReservationForm />} />
           <Route path = "/reservations" element = {<ReservationsPage />} />
 
           { /* user stuff */ }

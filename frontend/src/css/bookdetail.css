@@ -1,0 +1,240 @@
+
+
+.bookDetailsPage {
+    min-height: 100vh;
+    background: var(--bg);
+    color: var(--text);
+}
+
+.bookDetailsMain {
+    max-width: 980px;
+    margin: 18px auto 0;
+    padding: 22px 18px;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: 320px 1fr;
+    gap: 34px;
+    position: relative;
+}
+
+.bookDetailsBackButton {
+    position: absolute;
+    left: 6px;
+    top: 10px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 22px;
+    line-height: 1;
+}
+
+.bookDetailsBackButton:hover {
+    opacity: 1;
+    color: var(--text);
+    transform: translateX(-1px);
+}
+
+
+.bookDetailsInfo {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+}
+
+.bookDetailsCover {
+    width: 190px;
+    height: 250px;
+    background: var(--cover);
+    border-radius: 2px;
+    box-shadow: var(--shadow)
+}
+
+.bookDetailsText {
+    width: 100%;
+    max-width: 240px;
+}
+
+.bookDetailsTitle {
+    font-size: 20px;
+    font-weight: 800;
+    margin: 0 0 6px;
+    text-align: center;
+}
+
+.bookDetailsAuthor {
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 10px;
+    text-align: center;
+    color: var(--text);
+}
+
+.bookDetailsDescription {
+    font-size: 13px;
+    line-height: 1.45;
+    margin: 0;
+    color: var(--text);
+    opacity: 0.95;
+}
+
+
+
+.bookDetailsActions {
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    padding: 22px;
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 420px
+}
+
+.bookDetailsBookmarkButton {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    }
+
+.bookDetailsBookmarkButton {
+    font-size: 0;
+}
+
+.bookDetailsBookmarkButton::before {
+    content: "🔖";
+    font-size: 18px;
+    line-height: 1;
+    opacity: 0.9;
+}
+
+.bookDetailsBookmarkButton:hover::before {
+    opacity: 1;
+    transform: translateY(-1px);
+}
+
+.bookDetailsLocationBox {
+    border-radius: 18px;
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    padding: 16px 18px;
+    min-height: 120px;
+    box-sizing: border-box;
+}
+
+.bookDetailsLocationBox h3 {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 0.8px;
+    font-weight: 800;
+    margin: 0 0 10px;
+    text-transform: uppercase;
+}
+
+.bookDetailsLocationBox p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--muted);
+}
+
+.bookDetailsCopiesPill {
+    align-self: center;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 26px;
+    padding: 0 18px;
+    border-radius: 999px;
+    background: var(--pill);
+    color: var(--muted);
+    font-size: 11px;
+    user-select: none;
+}
+
+.bookDetailsReserveButton {
+    width: 100%;
+    min-height: 56px;
+    padding: 12px 14px;
+    border-radius: 18px;
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 800;
+    font-size: 12px;
+    letter-spacing: 0.2px;
+    cursor: pointer;
+    transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.bookDetailsReserveButton:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+}
+
+.bookDetailsReserveButton:active {
+    transform: translateY(0);
+}
+
+.bookDetailsGenres {
+    margin-top: auto;
+    display: flex;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.bookDetailsGenreChip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 24px;
+    min-width: 76px;
+    padding: 0 14px;
+    border-radius: 999px;
+    background: var(--pill);
+    color: var(--muted);
+    font-size: 11px;
+}
+
+
+
+
+@media (max-width: 860px) {
+    .bookDetailsMain {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .bookDetailsText {
+        max-width: 320px;
+    }
+
+    .bookDetailsActions {
+        min-height: unset;
+    }
+}
+
+@media (max-width: 520px) {
+    .bookDetailsCover {
+        width: 100%;
+        max-width: 240px;
+        height: 220px;
+    }
+}
