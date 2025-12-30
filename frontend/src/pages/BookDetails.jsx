@@ -12,6 +12,7 @@ import { BOOKS } from "../data/books";
 import { GENRES } from "../data/genres";
 import { RESERVATIONS } from "../data/reservations";
 
+
 function BookDetails() {
     const { bookId } = useParams(); // get from the url
     const navigate = useNavigate();

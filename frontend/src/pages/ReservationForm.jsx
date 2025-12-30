@@ -1,11 +1,5 @@
-
 import React, { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-
-import "../../public/css/reservation.css"
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faBackward } from "@fortawesome/free-solid-svg-icons";
-
 
 // componetns
 import Header from "../components/Header";
@@ -16,6 +10,11 @@ import { AUTHORS } from "../data/authors";
 import { BOOK_COPIES } from "../data/bookCopies";
 import { BOOKS } from "../data/books";
 import { RESERVATIONS } from "../data/reservations";
+
+// css stuff things
+import "../css/reservation.css"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faBackward } from "@fortawesome/free-solid-svg-icons";
 
 // keep it 2 digits
 function pad2(n) {
@@ -248,3 +247,5 @@ function ReservationForm() {
     </div>
   );
 }
+
+export default ReservationForm;

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import "../../public/css/requestbox.css"
+import "../css/requestbox.css"
 
 // componetns
 import Header from "../components/Header";

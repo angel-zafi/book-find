@@ -16,7 +16,7 @@ import { GENRES } from "../data/genres";
 import { RESERVATIONS } from "../data/reservations";
 
 // csss
-import "../../public/css/homepage.css"
+import "../css/homepage.css"
 
 // alphabeticla sort
 function getRangeFromTitle(title) {
