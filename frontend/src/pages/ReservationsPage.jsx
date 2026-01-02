@@ -8,11 +8,6 @@ import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import Header from "../components/Header";
 import MenuSidebar from "../components/MenuSideBar";
 
-// data ?? yeah data folder
-import { BOOKS } from "../data/books";
-import { AUTHORS } from "../data/authors";
-import { RESERVATIONS } from "../data/reservations";
-
 
 function ReservationsPage() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);

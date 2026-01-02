@@ -108,25 +108,21 @@
     border: none;
     background: transparent;
     color: var(--text);
+    font-size: 18px;
     display: grid;
     place-items: center;
     cursor: pointer;
-    }
-
-.bookDetailsBookmarkButton {
-    font-size: 0;
+    opacity: 0.85;
+    transition: opacity 120ms ease, transform 120ms ease;
 }
 
-.bookDetailsBookmarkButton::before {
-    content: "🔖";
-    font-size: 18px;
-    line-height: 1;
-    opacity: 0.9;
-}
-
-.bookDetailsBookmarkButton:hover::before {
+.bookDetailsBookmarkButton:hover {
     opacity: 1;
     transform: translateY(-1px);
+}
+
+.bookDetailsBookmarkButton:active {
+    transform: translateY(0);
 }
 
 .bookDetailsLocationBox {

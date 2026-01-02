@@ -5,12 +5,6 @@ import { useParams, useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import MenuSidebar from "../components/MenuSideBar";
 
-// data ?? yeah data folder
-import { AUTHORS } from "../data/authors";
-import { BOOK_COPIES } from "../data/bookCopies";
-import { BOOKS } from "../data/books";
-import { RESERVATIONS } from "../data/reservations";
-
 // css stuff things
 import "../css/reservation.css"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";

@@ -1,21 +1,16 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 
 // css stuff
 import "../css/bookdetail.css"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBackward } from "@fortawesome/free-solid-svg-icons";
+import { faBookmark as faBookmarkSolid } from "@fortawesome/free-solid-svg-icons";
+import { faBookmark as faBookmarkRegular } from "@fortawesome/free-regular-svg-icons";
 
 // componetns
 import Header from "../components/Header";
 import MenuSidebar from "../components/MenuSideBar";
-
-// data ?? yeah data folder
-import { AUTHORS } from "../data/authors";
-import { BOOK_COPIES } from "../data/bookCopies";
-import { BOOKS } from "../data/books";
-import { GENRES } from "../data/genres";
-import { RESERVATIONS } from "../data/reservations";
 
 
 function BookDetails() {
@@ -23,59 +18,61 @@ function BookDetails() {
     const navigate = useNavigate();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-    const book = useMemo(() => {
-        const base = BOOKS.find((b) => b.book_id === bookId);
-        if (!base) return null;
-        
-        // author
-        const author = AUTHORS.find(
-            (a) => a.author_id === base.author_id
-        );
+    const [book, setBook] = useState(null);
+    const [loading, setLoading] = useState(true);
 
-        // genre
-        const genres = GENRES.filter(
-            (g) => g.book_id === base.book_id
-        ).map(
-            (g) => g.genre_name
-        );
+    const toggleBookmark = async () => {
+        if (!book) return;
 
-        // bookcoppoyygek >:(
-        const copies = BOOK_COPIES.filter(
-            (c) => c.book_id === base.book_id
-        );
-        // count number !
-        const totalCopies = copies.length;
+        const prevBookmark = book.bookmark;
 
-        // reserfsvda
-        const activeReservation = RESERVATIONS.filter(
-            (r) => r.book_id === base.book_id && !r.return_date
-        );
+        setBook((prev) => ({ ...prev, bookmark: !prev.bookmark }));
 
-        const borrowedCopyIds = new Set(
-            activeReservation.map((r) => r.copy_id)
-        );
-        const borrowedCount = borrowedCopyIds.size;
+        try {
+            const res = await fetch(
+            `http://localhost:5050/books/${book.book_id}/bookmark`,
+            { method: "PATCH" }
+            );
 
-        const availableCopies = Math.max(totalCopies - borrowedCount, 0);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "Failed to toggle bookmark");
 
-        return {
-            ...base,
-            authorName: author ? author.author_name : "Unknown author",
-            genres,
-            totalCopies,
-            availableCopies,
-        };
+            setBook((prev) => ({ ...prev, bookmark: data.bookmark }));
+        } catch (err) {
+            console.error(err);
+
+            setBook((prev) => ({ ...prev, bookmark: prevBookmark }));
+        }
+    };
+
+
+    useEffect(() => {
+        async function loadBook() {
+            try {
+            const res = await fetch(
+                `http://localhost:5050/books/${bookId}`
+            );
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "Failed to load book");
+            setBook(data);
+            } catch (err) {
+                console.error(err);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        loadBook();
     }, [bookId]);
 
-    if (!book) {
-        return <div> Book not found </div>;
-    }
+    if (loading) return <div>Loading book...</div>;
+    if (!book) return <div>Book not found</div>;
 
-     const copiesText =
-        book.totalCopies === 0
+
+    const copiesText =
+    book.totalCopies === 0
         ? "No copies in library"
         : `${book.availableCopies} of ${book.totalCopies} copies available`;
-
 
     return (
         <div className = "bookDetailsPage">
@@ -96,51 +93,56 @@ function BookDetails() {
             <main className = "bookDetailsMain">
                 {/* back */}
                 <button
-                type="button"
-                className="bookDetailsBackButton"
-                onClick={() => navigate(-1)}
+                type = "button"
+                className = "bookDetailsBackButton"
+                onClick = {() => navigate(-1)}
                 >
-                <FontAwesomeIcon icon={faBackward} />
+                <FontAwesomeIcon icon = {faBackward} />
                 </button>
 
                 {/* LEFT */}
-                <section className="bookDetailsInfo">
-                    <div className="bookDetailsCover" />
+                <section className = "bookDetailsInfo">
+                    <div className = "bookDetailsCover" />
 
-                    <div className="bookDetailsText">
-                    <h1 className="bookDetailsTitle">{book.title}</h1>
-                    <h2 className="bookDetailsAuthor">{book.authorName}</h2>
-                    <p className="bookDetailsDescription">{book.description}</p>
+                    <div className = "bookDetailsText">
+                    <h1 className = "bookDetailsTitle">{book.title}</h1>
+                    <h2 className = "bookDetailsAuthor">{book.authorName}</h2>
+                    <p className = "bookDetailsDescription">{book.description}</p>
                     </div>
                 </section>
 
                 {/* RIGHT */}
-                <section className="bookDetailsActions">
-                    {/* bookmark icon top-right (CSS will make it look like icon) */}
-                    <button className="bookDetailsBookmarkButton" type="button" aria-label="Bookmark">
-                    Add to Bookmark
+                <section className = "bookDetailsActions">
+                    <button
+                    className = "bookDetailsBookmarkButton"
+                    type = "button"
+                    onClick = {toggleBookmark}
+                    aria-label = "Bookmark"
+                    title = {book.bookmark ? "Remove bookmark" : "Add to bookmark"}
+                    >
+                    <FontAwesomeIcon
+                        icon = {book.bookmark ? faBookmarkSolid : faBookmarkRegular}
+                    />
                     </button>
 
-                    <div className="bookDetailsLocationBox">
+                    <div className = "bookDetailsLocationBox">
                     <h3>Location</h3>
                     <p>{book.location}</p>
                     </div>
 
-                    {/* copies pill belongs here now */}
-                    <div className="bookDetailsCopiesPill">{copiesText}</div>
+                    <div className = "bookDetailsCopiesPill">{copiesText}</div>
 
                     <button
-                    className="bookDetailsReserveButton"
-                    onClick={() => navigate(`/reservationForm/${book.book_id}`)}
+                    className = "bookDetailsReserveButton"
+                    onClick = {() => navigate(`/reservationForm/${book.book_id}`)}
                     >
                     Make A <br /> RESERVATION
                     </button>
 
-                    {/* genre chips at the bottom */}
                     {book.genres.length > 0 && (
-                    <div className="bookDetailsGenres">
+                    <div className = "bookDetailsGenres">
                         {book.genres.map((g) => (
-                        <span key={g} className="bookDetailsGenreChip">
+                        <span key = {g} className = "bookDetailsGenreChip">
                             {g}
                         </span>
                         ))}

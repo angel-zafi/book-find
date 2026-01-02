@@ -4,6 +4,11 @@ const router = express.Router();
 
 // Import task model
 import User from "../models/User.js";
+/**
+ * @swagger
+ * tags:
+ *   name: Users
+ */
 
 // POST /users
 /**
@@ -12,6 +17,7 @@ import User from "../models/User.js";
  *   post:
  *     summary: register a new user
  *     description: create a new user account
+ *     tags: [Users]
  *     requestBody:
  *       required: true
  *       content:
@@ -103,6 +109,7 @@ router.post("/", async (req, res) => {
  *   post:
  *     summary: Login a user
  *     description: Authenticates a user using email and password
+ *     tags: [Users]
  *     requestBody:
  *       required: true
  *       content:
@@ -186,6 +193,7 @@ router.post("/login", async (req, res) => {
  *   get:
  *     summary: Retrieve all users
  *     description: Returns a list of all users
+ *     tags: [Users]
  *     responses:
  *       200:
  *         description: A list of users
@@ -228,6 +236,7 @@ router.get("/", async (req, res) => {
  *   get:
  *     summary: Retrieve a user by MongoDB _id
  *     description: Returns a single user document
+ *     tags: [Users]
  *     parameters:
  *       - in: path
  *         name: id
@@ -270,6 +279,7 @@ router.get("/:id", async (req, res) => {
  *   put:
  *     summary: Update a user
  *     description: Updates a user's details by MongoDB _id
+ *     tags: [Users]
  *     parameters:
  *       - in: path
  *         name: id
@@ -331,6 +341,7 @@ router.put("/:id", async (req, res) => {
  *   delete:
  *     summary: Delete a user
  *     description: Deletes a user by MongoDB _id
+ *     tags: [Users]
  *     parameters:
  *       - in: path
  *         name: id

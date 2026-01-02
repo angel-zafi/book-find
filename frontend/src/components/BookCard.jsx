@@ -13,7 +13,7 @@ function BookCard({ book }) {
         <div className = "bookCardCover" />
 
         <h3 className = "bookCardTitle"> {book.title} </h3>
-        <p className = "bookCardAuthor"> {book.author} </p>
+        <p className = "bookCardAuthor"> {book.authorName} </p>
         <p className = "bookCardDescription"> {book.description} </p>
 
         <p className="bookCardCopies">

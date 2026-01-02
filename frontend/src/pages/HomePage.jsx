@@ -1,5 +1,6 @@
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
+import "../css/homepage.css"
 
 // componetns
 import Header from "../components/Header";
@@ -7,16 +8,6 @@ import MenuSidebar from "../components/MenuSideBar";
 import FilterModal from "../components/FilterModal";
 import SearchBar from "../components/SearchBar";
 import BookCard from "../components/BookCard";
-
-// data ?? yeah data folder
-import { AUTHORS } from "../data/authors";
-import { BOOK_COPIES } from "../data/bookCopies";
-import { BOOKS } from "../data/books";
-import { GENRES } from "../data/genres";
-import { RESERVATIONS } from "../data/reservations";
-
-// csss
-import "../css/homepage.css"
 
 // alphabeticla sort
 function getRangeFromTitle(title) {
@@ -29,78 +20,99 @@ function getRangeFromTitle(title) {
     return "#";
 }
 
+
 function HomePage() {
-    const [searchText, setSearchText] = useState("");
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [isFilterOpen, setIsFilterOpen] = useState(false);
-    const [filters, setFilters] = useState({
-        showHasCopies: true,   
-        showNoCopies: true,    
-        genres: [],
-    });
+  const [searchText, setSearchText] = useState("");
+  const [genreOptions, setGenreOptions] = useState([]);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
+  const [filters, setFilters] = useState({
+    showHasCopies: true,
+    showNoCopies: true,
+    bookmarkedOnly: false,
+    genres: [],
+  });
 
-    // combine data into 'view model ' for homapg
-    const booksForHomepage = useMemo(() => { 
-        return BOOKS.map((book) => {
-            // author
-            const author = AUTHORS.find(
-                (a) => a.author_id === book.author_id
-            );
+  const [booksForHomepage, setBooksForHomepage] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadErr, setLoadErr] = useState("");
 
-            // genre
-            const genres = GENRES.filter(
-                (g) => g.book_id === book.book_id
-            ).map((g) => g.genre_name);
+  useEffect(() => {
+    let alive = true;
 
-            // bookcoppoyygek >:(
-            const copies = BOOK_COPIES.filter(
-                (c) => c.book_id === book.book_id
-            );
-            const totalCopies = copies.length;
+    async function load() {
+      try {
+        setLoading(true);
+        setLoadErr("");
 
-            // reserfsvda
-            const activeReservation = RESERVATIONS.filter(
-                (r) => r.book_id === book.book_id && !r.return_date
-            );
+        const res = await fetch("http://localhost:5050/books/homepage")
+        const data = await res.json();
 
-            const borrowedCopyIds = new Set(
-                activeReservation.map((r) => r.copy_id)
-            );
-            const borrowedCount = borrowedCopyIds.size;
+        if (!res.ok) throw new Error(data.message || "Failed to load books");
+        if (alive) setBooksForHomepage(data);
+      } catch (e) {
+        if (alive) setLoadErr(e.message || "Failed to load");
+      } finally {
+        if (alive) setLoading(false);
+      }
+    }
 
-            const availableCopies = Math.max(totalCopies - borrowedCount, 0);
+    load();
+    return () => { alive = false; };
+  }, []);
 
-            return {
-                ...book,
-                author: author ? author.author_name : "Unknown author",
-                genres,
-                totalCopies,
-                availableCopies,
-            };
-        });
-    }, []);
+  useEffect(() => {
+    let alive = true;
 
-    // search filter
-    const filteredBooks = booksForHomepage.filter((book) => {
-        const q = searchText.toLowerCase();
-        const matchesSearch =
+    async function loadGenres() {
+      try {
+        const res = await fetch("http://localhost:5050/genres/unique");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to load genres");
+        if (alive) setGenreOptions(data);
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    loadGenres();
+    return () => { alive = false; };
+  }, []);
+
+  const filteredBooks = useMemo(() => {
+    return booksForHomepage.filter((book) => {
+      const q = searchText.toLowerCase();
+
+      const matchesSearch =
         !q ||
         book.title.toLowerCase().includes(q) ||
-        book.author.toLowerCase().includes(q) ||
-        book.genres.some((g) => g.toLowerCase().includes(q));
+        book.author_id.toLowerCase().includes(q);
 
-        const matchesStatus =
+      const matchesBookmark =
+        !filters.bookmarkedOnly || book.bookmark === true;
+
+      const hasAvailabilityData =
+        typeof book.availableCopies === "number";
+
+      const matchesAvailability =
+        !hasAvailabilityData ||
         (filters.showHasCopies && book.availableCopies > 0) ||
         (filters.showNoCopies && book.availableCopies === 0);
 
-        const matchesGenre =
+      const matchesGenre =
         filters.genres.length === 0 ||
-        book.genres.some((g) => filters.genres.includes(g));
+        (book.genres &&
+          book.genres.some((g) => filters.genres.includes(g)));
 
-        return matchesSearch && matchesStatus && matchesGenre;
+      return (
+        matchesSearch &&
+        matchesBookmark &&
+        matchesAvailability &&
+        matchesGenre
+      );
     });
+  }, [booksForHomepage, searchText, filters]);
 
-    
 
     // alphabetical range
     const grouped = filteredBooks.reduce((groups, book) => {
@@ -134,6 +146,7 @@ function HomePage() {
             filters = {filters}
             onChange = {setFilters}
             onClose = {() => setIsFilterOpen(false)}
+            genres = {genreOptions}
             />
 
             {/* searcg */}

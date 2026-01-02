@@ -2,7 +2,11 @@ import express from "express";
 import Reservation from "../models/Reservation.js";
 
 const router = express.Router();
-
+/**
+ * @swagger
+ * tags:
+ *   name: Reservations
+ */
 
 // POST
 /**
@@ -11,6 +15,7 @@ const router = express.Router();
  *   post:
  *     summary: Create a new reservation
  *     description: Creates a reservation for a specific user
+ *     tags: [Reservations]
  *     requestBody:
  *       required: true
  *       content:
@@ -72,6 +77,7 @@ router.post("/", async (req, res) => {
  *   get:
  *     summary: Retrieve all reservations
  *     description: Returns all reservations, or only reservations belonging to a user if user_id is provided
+ *     tags: [Reservations]
  *     parameters:
  *       - in: query
  *         name: user_id
@@ -105,6 +111,7 @@ router.get("/", async (req, res) => {
  *   get:
  *     summary: Retrieve a reservation by ID
  *     description: Returns a reservation using its MongoDB _id
+ *     tags: [Reservations]
  *     parameters:
  *       - in: path
  *         name: id
@@ -143,6 +150,7 @@ router.get("/:id", async (req, res) => {
  *   put:
  *     summary: Update a reservation
  *     description: Updates a reservation using its MongoDB _id
+ *     tags: [Reservations]
  *     parameters:
  *       - in: path
  *         name: id
@@ -198,6 +206,7 @@ router.put("/:id", async (req, res) => {
  *   delete:
  *     summary: Delete a reservation
  *     description: Deletes a reservation using its MongoDB _id
+ *     tags: [Reservations]
  *     parameters:
  *       - in: path
  *         name: id

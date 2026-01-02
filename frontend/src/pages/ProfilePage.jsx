@@ -40,10 +40,7 @@ function ProfilePage() {
   }, [currentUser]);
 
   function handleLogout() {
-    // adjust these keys if you use more later
     localStorage.removeItem("bookeasy_current_user");
-    // if you want to fully wipe registered users too, uncomment:
-    // localStorage.removeItem("bookeasy_users");
     navigate("/");
   }
 
@@ -56,7 +53,7 @@ function ProfilePage() {
     <div className="profilePage">
       <Header
         primary="BookEasy"
-        secondary="Profile"
+        secondary="Request Box"
         emphasize="primary"
         onMenuClick={() => setIsMenuOpen(true)}
       />
@@ -93,8 +90,7 @@ function ProfilePage() {
               Log In
             </button>
           )}
-
-          {/* optional: if no user, you can show a gentle hint */}
+          
           {!currentUser && (
             <div className="profileHint">
               You’re not signed in yet !
