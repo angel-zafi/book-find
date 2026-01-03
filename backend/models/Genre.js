@@ -2,9 +2,21 @@ import mongoose from "mongoose";
 
 const genreSchema = new mongoose.Schema(
     {
-        genre_id: { type: String, required: true },
-        genre_name: { type: String, required: true, trim: true },
-        book_id: { type: String, required: true },
+        genre_id: { 
+            type: String, 
+            required: true 
+        },
+
+        genre_name: { 
+            type: String, 
+            required: true, 
+            trim: true 
+        },
+
+        book_id: { 
+            type: String, 
+            required: true 
+        },
     },
     { timestamps: true }
 );

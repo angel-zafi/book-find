@@ -114,7 +114,7 @@ router.get("/", async (req, res) => {
   }
 });
 
-// GET /genres/unique  -> returns ["Novel", "Romance", ...]
+// GET /genres/unique
 router.get("/unique", async (req, res) => {
   try {
     const names = await Genre.distinct("genre_name");

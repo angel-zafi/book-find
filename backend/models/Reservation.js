@@ -23,6 +23,17 @@ const reservationSchema = new mongoose.Schema(
       enum: ["Active", "Cancelled", "Completed"],
       default: "Active",
     },
+    
+    copy_id: { 
+      type: String, 
+      required: true 
+    },
+
+    return_date: { 
+      type: Date, 
+      default: null 
+    },
+
   },
   { timestamps: true }
 );

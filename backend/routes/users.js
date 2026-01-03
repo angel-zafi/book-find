@@ -307,25 +307,20 @@ router.get("/:id", async (req, res) => {
  */
 router.put("/:id", async (req, res) => {
     try {
-        // Get user ID from req.params.id
         const userId = req.params.id;
 
-        // Get updated data from req.body
         const updatedData = req.body;
 
-        // Update the user in the database
         const updatedUser = await User.findByIdAndUpdate(
             userId,
             updatedData,
             { new: true, runValidators: true }
         );
 
-        // If user not found, return 404
         if (!updatedUser) {
             return res.status(404).json({ message: "User not found" });
         }
 
-        // Return the updated user
         res.json(updatedUser);
     } catch (error) {
         console.error(error);

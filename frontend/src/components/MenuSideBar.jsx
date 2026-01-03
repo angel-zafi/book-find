@@ -46,33 +46,33 @@ function MenuSidebar({ isOpen, onClose }) {
 
     return (
         <div
-            className={`menuOverlay ${closing ? "closing" : ""}`}
-            onClick={startClose}
+            className = {`menuOverlay ${closing ? "closing" : ""}`}
+            onClick = {startClose}
         >
             <aside
-                className={`menuSidebar ${closing ? "closing" : ""}`}
-                onClick={(e) => e.stopPropagation()}
+                className = {`menuSidebar ${closing ? "closing" : ""}`}
+                onClick = {(e) => e.stopPropagation()}
             >
-                <button className="menuSidebarClose" onClick={startClose}>
+                <button className = "menuSidebarClose" onClick = {startClose}>
                     ✕
                 </button>
 
-                <nav className="menuSidebarNav">
-                    <button onClick={() => goTo("/profile")}>Profile</button>
-                    <button onClick={() => goTo("/reservations")}>
+                <nav className = "menuSidebarNav">
+                    <button onClick = {() => goTo("/profile")}> Profile </button>
+                    <button onClick = {() => goTo("/reservations")}>
                         Reservations
                     </button>
 
                     <button
-                        className="menuSidebarThemeToggle"
-                        onClick={toggleTheme}
+                        className = "menuSidebarThemeToggle"
+                        onClick = {toggleTheme}
                     >
                         {isDark ? "Light Mode" : "Dark Mode"}
                     </button>
 
                     {currentUser ? (
                         <button
-                            onClick={() => {
+                            onClick = {() => {
                                 logout();
                                 navigate("/");
                                 startClose();
@@ -82,7 +82,7 @@ function MenuSidebar({ isOpen, onClose }) {
                         </button>
                     ) : (
                         <button
-                            onClick={() => {
+                            onClick = {() => {
                                 navigate("/login");
                                 startClose();
                             }}
