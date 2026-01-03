@@ -1,15 +1,13 @@
 
 import React, { useMemo } from "react";
-import { GENRES } from "../data/genres";
-
-function FilterModal({ isOpen, filters, onChange, onClose }) {
+import "../css/menubar.css" 
+function FilterModal({ isOpen, filters, onChange, onClose, genres = [] }) {
     if (!isOpen) return null;
 
     const uniqueGenres = useMemo(() => {
-        const genreNames = GENRES.map((g) => g.genre_name);
-        return [...new Set(genreNames)].sort();
-    }, []);
-
+        return [...new Set(genres)].sort();
+    }, [genres]);
+    
     function toggleAvailability(field) {
         onChange({ ...filters, [field]: !filters[field] });
     }
@@ -48,6 +46,20 @@ function FilterModal({ isOpen, filters, onChange, onClose }) {
                     onChange = {() => toggleAvailability("showNoCopies")}
                 />
                 Show books with no copies
+                </label>
+            </section>
+
+            <section>
+                <h3> Bookmarks </h3>
+                <label className="filterCheckbox">
+                    <input
+                        type="checkbox"
+                        checked={filters.bookmarkedOnly}
+                        onChange={(e) =>
+                        onChange({ ...filters, bookmarkedOnly: e.target.checked })
+                        }
+                    />
+                    Show bookmarked books only
                 </label>
             </section>
 

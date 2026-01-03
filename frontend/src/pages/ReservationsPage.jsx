@@ -1,5 +1,7 @@
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useAuth } from "../auth/AuthContext";
+
 import "../css/reservation.css"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
@@ -8,71 +10,207 @@ import { faTrash } from "@fortawesome/free-solid-svg-icons";
 import Header from "../components/Header";
 import MenuSidebar from "../components/MenuSideBar";
 
-// data ?? yeah data folder
-import { BOOKS } from "../data/books";
-import { AUTHORS } from "../data/authors";
-import { RESERVATIONS } from "../data/reservations";
-
 
 function ReservationsPage() {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const { currentUser } = useAuth();
 
-    const initialReservations = useMemo(() => {
-        return RESERVATIONS.map((res, index) => {
-        const book = BOOKS.find((b) => b.book_id === res.book_id);
-        const author = book
-            ? AUTHORS.find((a) => a.author_id === book.author_id)
-            : null;
+    const [reservations, setReservations] = useState([]);
+    const [loading, setLoading] = useState(true);
 
-        return {
-            reservation_id:
-            res.reservation_id ||
-            res.id ||
-            `RES-${index + 1}`, // the id thing
-            bookTitle: book ? book.title : "Unknown title",
-            authorName: author ? author.author_name : "Unknown author",
-            startDate: res.borrow_date || "", 
-            endDate: res.return_date || "",   
-        };
-        });
-    }, []);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [editingReservation, setEditingReservation] = useState(null);
 
-    const [reservations, setReservations] = useState(initialReservations);
-    const [editingId, setEditingId] = useState(null);
     const [editValues, setEditValues] = useState({
-        startDate: "",
-        endDate: "",
+        day: "",
+        month: "",
+        year: "",
+        weeks: "3",
     });
 
     const maxReservations = 3;
     const canAddMore = reservations.length < maxReservations;
 
+    useEffect(() => {
+        let alive = true;
+
+        async function load() {
+            if (!currentUser) {
+            setReservations([]);
+            setLoading(false);
+            return;
+            }
+
+            try {
+            setLoading(true);
+
+            const res = await fetch(
+                `http://localhost:5050/reservations?user_id=${currentUser.user_id}`
+            );
+            const reservationsData = await res.json();
+            if (!res.ok) throw new Error(reservationsData.message || "Failed to load");
+
+            const uniqueBookIds = [...new Set(reservationsData.map(r => r.book_id))];
+
+            const bookEntries = await Promise.all(
+                uniqueBookIds.map(async (bookId) => {
+                    const bRes = await fetch(`http://localhost:5050/books/${bookId}`);
+                    const bData = await bRes.json();
+                    if (!bRes.ok) return [bookId, null];
+                    return [bookId, bData];
+                })
+            );
+
+            const bookMap = Object.fromEntries(bookEntries);
+
+            const enriched = reservationsData.map((r) => {
+                const b = bookMap[r.book_id];
+                return {
+                    ...r,
+                    bookTitle: b?.title ?? r.book_id,
+                    authorName: b?.authorName ?? "Unknown author",
+                };
+            });
+
+            if (alive) setReservations(enriched);
+            } catch (e) {
+                console.error(e);
+            if (alive) setReservations([]);
+            } finally {
+                if (alive) setLoading(false);
+            }
+        }
+
+        load();
+        return () => { alive = false; };
+    }, [currentUser]);
+
+    {!currentUser && (
+    <p className = "reservationsInfoText">
+        Please log in to view your reservations !!
+    </p>
+    )}
+
     function startEdit(reservation) {
-        setEditingId(reservation.reservation_id);
+        setEditingReservation(reservation);
+
+        const [y, m, d] = (reservation.date || "").split("-");
+
         setEditValues({
-        startDate: reservation.startDate || "",
-        endDate: reservation.endDate || "",
+            day: d || "",
+            month: m || "",
+            year: y || "",
+            weeks: reservation.weeks ? String(reservation.weeks) : "3",
         });
+
+        setIsEditOpen(true);
     }
 
-    function cancelEdit() {
-        setEditingId(null);
-        setEditValues({ startDate: "", endDate: "" });
+    function closeEditModal() {
+        setIsEditOpen(false);
+        setEditingReservation(null);
     }
 
-    function saveEdit(id) {
-        setReservations((prev) =>
-        prev.map((r) =>
-            r.reservation_id === id ? { ...r, ...editValues } : r
-        )
-        );
-        cancelEdit();
+    async function saveEditModal() {
+        if (!editingReservation) return;
+        if (!currentUser) {
+            alert("Please log in !");
+            return;
+        }
+
+        const isoDate = makeIsoDate(editValues);
+        if (!isoDate) {
+            alert("Please select DD / MM / YYYY.");
+            return;
+        }
+
+        try {
+            const res = await fetch(`http://localhost:5050/reservations/${editingReservation._id}`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                user_id: currentUser.user_id,
+                date: isoDate,
+                weeks: Number(editValues.weeks),
+            }),
+            });
+
+            const updated = await res.json();
+            if (!res.ok) throw new Error(updated.message || "Failed to update");
+
+            setReservations(prev =>
+            prev.map(r => (r._id === updated._id ? { ...r, ...updated } : r))
+            );
+
+            closeEditModal();
+        } catch (err) {
+            console.error(err);
+            alert(err.message || "Error updating reservation");
+        }
     }
 
-    function deleteReservation(id) {
-        setReservations((prev) =>
-        prev.filter((r) => r.reservation_id !== id)
-        );
+    function formatDate(dateStr) {
+        const d = new Date(dateStr);
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const yyyy = d.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function addWeeks(dateStr, weeks) {
+        if (!dateStr) return "—";
+        const d = new Date(`${dateStr}T00:00:00`);
+        d.setDate(d.getDate() + Number(weeks) * 7);
+        const dd = String(d.getDate()).padStart(2, "0");
+        const mm = String(d.getMonth() + 1).padStart(2, "0");
+        const yyyy = d.getFullYear();
+        return `${dd}/${mm}/${yyyy}`;
+    }
+
+    function pad2(n) {
+        return String(n).padStart(2, "0");
+    }
+
+    function makeIsoDate({ year, month, day }) {
+        if (!year || !month || !day) return "";
+        return `${year}-${pad2(month)}-${pad2(day)}`;
+    }
+
+    function addWeeksIso(isoDate, weeks) {
+        if (!isoDate) return "";
+        const d = new Date(`${isoDate}T00:00:00`);
+        d.setDate(d.getDate() + Number(weeks) * 7);
+        const yyyy = d.getFullYear();
+        const mm = pad2(d.getMonth() + 1);
+        const dd = pad2(d.getDate());
+        return `${yyyy}-${mm}-${dd}`;
+    }
+
+
+    async function deleteReservation(id) {
+        if (!currentUser) {
+            alert("Please log in.");
+            return;
+        }
+
+        const ok = window.confirm("Delete this reservation?");
+        if (!ok) return;
+
+        try {
+            const res = await fetch(`http://localhost:5050/reservations/${id}`, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ user_id: currentUser.user_id }),
+            });
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "Failed to delete");
+
+            setReservations((prev) => prev.filter((r) => r._id !== id));
+        } catch (err) {
+            console.error(err);
+            alert(err.message || "Error deleting reservation");
+        }
     }
 
     return (
@@ -104,116 +242,153 @@ function ReservationsPage() {
                 {reservations.length === 0 && (
                     <p> You have no reservations yet ! </p>
                 )}
+                {loading && <p> Loading your reservations .. </p>}
 
                 {reservations.map((res, index) => {
-                    const isEditing = editingId === res.reservation_id;
-
                     return (
                     <article
-                    key = {res.reservation_id}
-                    className = "reservationCard"
+                    key = {res._id}
+                    className = "reservationsCard"
                     >
-                        <div className = "reservationCardMain">
-                        <div className = "reservationBookCover" />
+                        <div className = "reservationsCardMain">
+                        <div className = "reservationsBookCover" />
 
-                        <div className = "reservationText">
-                            <h2 className = "reservationBookTitle">
-                            {res.bookTitle}
-                            </h2>
-                            <h3 className = "reservationBookAuthor">
-                            by {res.authorName}
-                            </h3>
+                        <div className = "reservationsText">
+                            <h2 className = "reservationsBookTitle"> {res.bookTitle} </h2>
+                            <h3 className = "reservationBookAuthor" > by {res.authorName} </h3>
 
                             <div className = "reservationDates">
-                            {isEditing ? (
-                                <>
-                                <input
-                                    type = "text"
-                                    placeholder = "DD/MM/YYYY"
-                                    value = {editValues.startDate}
-                                    onChange = {(e) =>
-                                    setEditValues((prev) => ({
-                                        ...prev,
-                                        startDate: e.target.value,
-                                    }))
-                                    }
-                                />
-                                <span> to </span>
-                                <input
-                                    type = "text"
-                                    placeholder = "DD/MM/YYYY"
-                                    value = {editValues.endDate}
-                                    onChange = {(e) =>
-                                    setEditValues((prev) => ({
-                                        ...prev,
-                                        endDate: e.target.value,
-                                    }))
-                                    }
-                                />
-                                </>
-                            ) : ( // :(
-                                <>
-                                <span>
-                                    {res.startDate || "DD/MM/YYYY"}
-                                </span>
-                                <span> to </span>
-                                <span>
-                                    {res.endDate || "DD/MM/YYYY"}
-                                </span>
-                                </>
-                            )}
+                            <span> {formatDate(res.date)} </span>
+                            <span> to </span>
+                            <span>
+                            {res.return_date ? formatDate(res.return_date) : addWeeks(res.date, res.weeks ?? 3)}
+                            </span>
                             </div>
                         </div>
-                        </div>
 
-                        <footer className = "reservationCardFooter">
-                        <span className = "reservationIndex">
+                        </div>
+                        <footer className = "reservationsCardFooter">
+                        <span className = "reservationsIndex">
                             Reservation {index + 1}
                         </span>
 
-                        <div className = "reservationActions">
-                            {isEditing ? (
-                            <>
-                                <button
-                                type = "button"
-                                className = "reservationEditButton"
-                                onClick={() => saveEdit(res.reservation_id)}
-                                >
-                                Save
-                                </button>
-                                <button
-                                type = "button"
-                                className = "reservationCancelButton"
-                                onClick = {cancelEdit}
-                                >
-                                Cancel
-                                </button>
-                            </>
-                            ) : (
-                            <>
-                                <button
-                                type = "button"
-                                className = "reservationEditButton"
-                                onClick = {() => startEdit(res)}
-                                >
-                                Edit
-                                </button>
-                                <button
-                                type = "button"
-                                className = "reservationDeleteButton"
-                                onClick = {() =>
-                                    deleteReservation(res.reservation_id)
-                                }
-                                >
-                                <FontAwesomeIcon icon={faTrash} />
-                                </button>
-                            </>
-                            )}
+                        <div className = "reservationsActions">
+                            <button
+                            type = "button"
+                            className = "reservationsEditButton"
+                            onClick = {() => startEdit(res)}
+                            >
+                            Edit
+                            </button>
+
+                            <button
+                            type="button"
+                            className="reservationDeleteButton"
+                            onClick={() => deleteReservation(res._id)}
+                            >
+                            <FontAwesomeIcon icon={faTrash} />
+                            </button>
                         </div>
                         </footer>
                     </article>
                     );
                 })}
+
+                {isEditOpen && (
+                    <div className = "editModalOverlay" onClick = {closeEditModal}>
+                        <div className = "editModalCard" onClick = {(e) => e.stopPropagation()}>
+                        <div className = "editModalTopBar">
+                            <button className = "editModalClose" onClick = {closeEditModal}>×</button>
+                        </div>
+
+                        <div className = "reservationFormPane">
+                            <h2 className = "reservationFormTitle"> Select Date </h2>
+                            <p className = "reservationHelpText">
+                            You may be able borrow a book for up to 4 weeks !
+                            </p>
+
+                            <form className = "reservationForm" onSubmit = {(e) => { e.preventDefault(); saveEditModal(); }}>
+                            <div className = "reservationLabelBlock">
+                                <p className = "reservationLabelText"> When do you want to collect the book ? </p>
+
+                                <div className = "reservationSelectRow">
+                                <select
+                                    value = {editValues.day}
+                                    onChange = {(e) => setEditValues(v => ({ ...v, day: e.target.value }))}
+                                >
+                                    <option value = ""> DD </option>
+                                    {Array.from({ length: 31 }, (_, i) => {
+                                        const v = String(i + 1).padStart(2, "0");
+                                        return <option key = {v} value={v}> {v} </option>;
+                                    })}
+                                </select>
+
+                                <select
+                                    value = {editValues.month}
+                                    onChange = {(e) => setEditValues(v => ({ ...v, month: e.target.value }))}
+                                >
+                                    <option value = ""> MM </option>
+                                    {Array.from({ length: 12 }, (_, i) => {
+                                        const v = String(i + 1).padStart(2, "0");
+                                        return <option key = {v} value = {v}> {v} </option>;
+                                    })}
+                                </select>
+
+                                <select
+                                    value = {editValues.year}
+                                    onChange = {(e) => setEditValues(v => ({ ...v, year: e.target.value }))}
+                                >
+                                    <option value = "">YYYY</option>
+                                    {Array.from({ length: 6 }, (_, i) => {
+                                        const y = String(new Date().getFullYear() + i);
+                                        return <option key = {y} value = {y}> {y} </option>;
+                                    })}
+                                </select>
+                                </div>
+                            </div>
+
+                            <div className = "reservationLabelBlock">
+                                <select
+                                className = "reservationWeeksSelect"
+                                value = {editValues.weeks}
+                                onChange = {(e) => setEditValues(v => ({ ...v, weeks: e.target.value }))}
+                                >
+                                <option value = "1">1 week</option>
+                                <option value = "2">2 weeks</option>
+                                <option value = "3">3 weeks</option>
+                                <option value = "4">4 weeks</option>
+                                </select>
+                            </div>
+
+                            <div className = "reservationLabelBlock">
+                                <p className = "reservationLabelText muted">
+                                Please return the book by this date !
+                                </p>
+
+                                <div className = "reservationReturnRow">
+                                {(() => {
+                                    const iso = makeIsoDate(editValues);
+                                    const retIso = iso ? addWeeksIso(iso, editValues.weeks) : "";
+                                    const [y, m, d] = retIso ? retIso.split("-") : ["", "", ""];
+                                    return (
+                                    <>
+                                        <input value = {d} placeholder = "DD" readOnly />
+                                        <input value = {m} placeholder = "MM" readOnly />
+                                        <input value = {y} placeholder = "YYYY" readOnly />
+                                    </>
+                                    );
+                                })()}
+                                </div>
+                            </div>
+
+                            <button type = "submit" className = "reservationSubmitButton">
+                                Save changes
+                            </button>
+                            </form>
+                        </div>
+                        </div>
+                    </div>
+                )}
                 </section>
             </main>
         </div>

@@ -4,8 +4,14 @@ import cors from "cors";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 
+// import routes
 import usersRouter from "./routes/users.js";
 import reservationsRouter from "./routes/reservations.js";
+import booksRouter from "./routes/books.js";
+import authorsRouter from "./routes/authors.js";
+import bookCopiesRouter from "./routes/bookCopies.js";
+import genresRouter from "./routes/genres.js";
+import requestsRouter from "./routes/requests.js";
 
 // Import Swagger UI libraries
 import swaggerUi from "swagger-ui-express";
@@ -23,9 +29,14 @@ dotenv.config(); // Load environment variables from .env
 // MongoDB Connection
 // Access MongoDB URI from the environment variable
 mongoose
-    .connect(process.env.MONGO_URI)
-    .then(() => console.log("MongoDB Connected"))
-    .catch((err) => console.log(err));
+  .connect(process.env.MONGO_URI, {
+    dbName: "book_find_backend",
+  })
+  .then(() => {
+    console.log("MongoDB Connected");
+    console.log("Connected DB:", mongoose.connection.name);
+  })
+  .catch(console.error);
 
 // Allows Express to parse JSON data from incoming requests
 app.use(express.json());
@@ -39,6 +50,12 @@ app.get("/", async (req, res) => {
 // api routes
 app.use("/users", usersRouter);
 app.use("/reservations", reservationsRouter);
+app.use("/books", booksRouter);
+app.use("/authors", authorsRouter);
+app.use("/bookCopies", bookCopiesRouter);
+app.use("/genres", genresRouter);
+app.use("/requests", requestsRouter);
+
 
 // Set port
 const PORT = process.env.PORT || 5050;
@@ -60,7 +77,7 @@ const swaggerOptions = {
             description: "API documentation for my project",
         },
     },
-    apis: ["./routes/*.js"], // Path to your API route files
+    apis: ["./routes/*.js", "./models/*.js"], // Path to your API route files
 };
 
 // Generate swagger documentation

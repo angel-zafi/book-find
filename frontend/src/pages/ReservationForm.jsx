@@ -1,15 +1,11 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
+
 
 // componetns
 import Header from "../components/Header";
 import MenuSidebar from "../components/MenuSideBar";
-
-// data ?? yeah data folder
-import { AUTHORS } from "../data/authors";
-import { BOOK_COPIES } from "../data/bookCopies";
-import { BOOKS } from "../data/books";
-import { RESERVATIONS } from "../data/reservations";
 
 // css stuff things
 import "../css/reservation.css"
@@ -32,52 +28,65 @@ function ReservationForm() {
     const [collectYear, setCollectYear] = useState("");
     const [weeks, setWeeks] = useState("3"); // default 3 weeks
 
+    const [book, setBook] = useState(null);
+    const [availableCopies, setAvailableCopies] = useState(0);
+    const [loading, setLoading] = useState(true);
 
-    const book = useMemo(() => {
-        const base = BOOKS.find((b) => b.book_id === bookId);
-        if (!base) return null;
+    const [formError, setFormError] = useState("");
+    const [touched, setTouched] = useState({
+        day: false,
+        month: false,
+        year: false,
+    });
 
-        // author
-        const author = AUTHORS.find(
-            (a) => a.author_id === base.author_id
-        );
-
-        // bookcoppoyygek >:(
-        const copies = BOOK_COPIES.filter(
-            (c) => c.book_id === base.book_id
-        );
-        // count number !
-        const totalCopies = copies.length;
-
-        // reserfsvda
-        const activeReservation = RESERVATIONS.filter(
-            (r) => r.book_id === base.book_id && !r.return_date
-        );
-
-        const borrowedCopyIds = new Set(
-            activeReservation.map((r) => r.copy_id)
-        );
-        const borrowedCount = borrowedCopyIds.size;
-
-        const availableCopies = Math.max(totalCopies - borrowedCount, 0);
-
-        return {
-            ...base,
-            authorName: author ? author.author_name : "Unknown author",
-            totalCopies,
-            availableCopies,
-        };
-    }, [bookId]);
-
-    // how manu available
-    const [availableCopies, setAvailableCopies] = useState(
-        book ? book.availableCopies : 0
-    );
+    const { currentUser } = useAuth();
 
     useEffect(() => {
-        setAvailableCopies(book ? book.availableCopies : 0);
-    }, [book]);
+        async function loadBook() {
+            try {
+                setLoading(true);
 
+                const res = await fetch(`http://localhost:5050/books/${bookId}`);
+                const data = await res.json();
+
+                if (!res.ok) {
+                    setBook(null);
+                    setAvailableCopies(0);
+                    return;
+                }
+
+                setBook(data);
+                setAvailableCopies(data.availableCopies ?? 0);
+            } catch (err) {
+                console.error(err);
+                setBook(null);
+                setAvailableCopies(0);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        if (bookId) loadBook();
+    }, [bookId]);
+
+
+
+    if (loading) {
+        return (
+            <div className = "reservationPage">
+            <Header
+                primary = "BookEasy"
+                secondary = "Request Box"
+                emphasize = "primary"
+                onMenuClick = {() => setIsMenuOpen(true)}
+            />
+            <MenuSidebar isOpen ={ isMenuOpen} onClose = {() => setIsMenuOpen(false)} />
+            <main className = "reservationContent">
+                <p style = {{ color: "var(--muted)" }}> Loading book ..</p>
+            </main>
+            </div>
+        );
+    }
     if (!book) {
         return (
         <div className = "reservationPage">
@@ -87,9 +96,9 @@ function ReservationForm() {
             emphasize = "primary"
             onMenuClick = {() => setIsMenuOpen(true)}
             />
-            <MenuSidebar isOpen = {isMenuOpen} onClose={() => setIsMenuOpen(false)} />
+            <MenuSidebar isOpen = {isMenuOpen} onClose = {() => setIsMenuOpen(false)} />
             <main className = "reservationContent">
-            <p style = {{ color: "var(--muted)" }}> Book not found. </p>
+            <p style = {{ color: "var(--muted)" }}> Book not found ? </p>
             </main>
         </div>
         );
@@ -116,15 +125,61 @@ function ReservationForm() {
     ? "No copies in library"
     : `${availableCopies} copies available`;
 
-    function handleReserve(e) {
+    function validate() {
+        if (!collectDay || !collectMonth || !collectYear) {
+            return "Please fill in DD / MM / YYYY.";
+        }
+        if (availableCopies <= 0) {
+            return "No copies available to reserve.";
+        }
+        return "";
+    }
+
+    async function handleReserve(e) {
         e.preventDefault();
+        setFormError("");
 
-        if (!collectDay || !collectMonth || !collectYear) return;
-        if (availableCopies <= 0) return;
+        if (!currentUser) {
+            setFormError("Please log in to reserve a book.");
+            return;
+        }
+        setTouched({ day: true, month: true, year: true });
 
-        // provide the real oen later
-        setAvailableCopies((prev) => Math.max(prev - 1, 0));
-        alert("Reservation created!");
+        const msg = validate();
+        if (msg) {
+            setFormError(msg);
+            return;
+        }
+
+        const yyyy = String(collectYear).padStart(4, "0");
+        const mm = String(collectMonth).padStart(2, "0");
+        const dd = String(collectDay).padStart(2, "0");
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+
+        try {
+            const res = await fetch("http://localhost:5050/reservations", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                user_id: currentUser.user_id,
+                book_id: bookId,
+                date: dateStr,
+                status: "Active",
+            }),
+            });
+
+            const data = await res.json();
+            if (!res.ok) {
+                alert(data.message || "Reservation failed");
+            return;
+            }
+
+            alert("Reservation saved to MongoDB !");
+            navigate("/reservations");
+        } catch (err) {
+            console.error(err);
+            alert("Backend not responding :( ");
+        }
     }
 
     const days = Array.from({ length: 31 }, (_, i) => i + 1);
@@ -133,7 +188,7 @@ function ReservationForm() {
     const years = Array.from({ length: 4 }, (_, i) => yearNow + i);
 
     return (
-        <div className="reservationPage">
+        <div className = "reservationPage">
             {/* top */}
             <Header
             primary = "BookEasy"
@@ -178,65 +233,77 @@ function ReservationForm() {
                             You may be able borrow a book for up to 4 weeks !
                         </p>
 
-                    <form className="reservationForm" onSubmit={handleReserve}>
-                    <div className="reservationLabelBlock">
-                        <p className="reservationLabelText">
-                        When do you want to collect the book?
+                    <form className = "reservationForm" onSubmit={handleReserve}>
+                    <div className = "reservationLabelBlock">
+                        <p className = "reservationLabelText">
+                        When do you want to collect the book ?
                         </p>
 
-                        <div className="reservationSelectRow">
-                        <select value={collectDay} onChange={(e) => setCollectDay(e.target.value)}>
-                            <option value="">DD</option>
+                        <div className = "reservationSelectRow">
+                        <select 
+                        className = {`reservationSelect ${touched.day && !collectDay ? "invalid" : ""}`}
+                        value = {collectDay} 
+                        onChange={(e) => setCollectDay(e.target.value)}
+                        >
+                            <option value = ""> DD </option>
                             {days.map((d) => (
-                            <option key={d} value={String(d)}>{pad2(d)}</option>
+                            <option key = {d} value={String(d)}>{pad2(d)}</option>
                             ))}
                         </select>
 
-                        <select value={collectMonth} onChange={(e) => setCollectMonth(e.target.value)}>
-                            <option value="">MM</option>
+                        <select 
+                        className = {`reservationSelect ${touched.day && !collectDay ? "invalid" : ""}`}
+                        value = {collectMonth} 
+                        onChange = {(e) => setCollectMonth(e.target.value)}
+                        >
+                            <option value = ""> MM </option>
                             {months.map((m) => (
-                            <option key={m} value={String(m)}>{pad2(m)}</option>
+                            <option key = {m} value = {String(m)}>{pad2(m)}</option>
                             ))}
                         </select>
 
-                        <select value={collectYear} onChange={(e) => setCollectYear(e.target.value)}>
-                            <option value="">YYYY</option>
+                        <select 
+                        className = {`reservationSelect ${touched.day && !collectDay ? "invalid" : ""}`}
+                        value = {collectYear} 
+                        onChange = {(e) => setCollectYear(e.target.value)}
+                        >
+                            <option value = "">YYYY</option>
                             {years.map((y) => (
-                            <option key={y} value={String(y)}>{y}</option>
+                            <option key = {y} value = {String(y)}> {y} </option>
                             ))}
                         </select>
                         </div>
                     </div>
 
-                    <div className="reservationLabelBlock">
+                    <div className = "reservationLabelBlock">
                         <select
-                        className="reservationWeeksSelect"
-                        value={weeks}
-                        onChange={(e) => setWeeks(e.target.value)}
+                        className = "reservationWeeksSelect"
+                        value = {weeks}
+                        onChange = {(e) => setWeeks(e.target.value)}
                         >
-                        <option value="1">1 week</option>
-                        <option value="2">2 weeks</option>
-                        <option value="3">3 weeks</option>
-                        <option value="4">4 weeks</option>
+                        <option value = "1"> 1 week </option>
+                        <option value = "2"> 2 weeks </option>
+                        <option value = "3"> 3 weeks </option>
+                        <option value = "4"> 4 weeks </option>
                         </select>
                     </div>
 
-                    <div className="reservationLabelBlock">
-                        <p className="reservationLabelText muted">
+                    <div className = "reservationLabelBlock">
+                        <p className = "reservationLabelText muted">
                         Please return the book by this date !
                         </p>
 
-                        <div className="reservationReturnRow">
-                        <input value={returnDate.day} placeholder="DD" readOnly />
-                        <input value={returnDate.month} placeholder="MM" readOnly />
-                        <input value={returnDate.year} placeholder="YYYY" readOnly />
+                        <div className = "reservationReturnRow">
+                        <input value = {returnDate.day} placeholder = "DD" readOnly />
+                        <input value = {returnDate.month} placeholder = "MM" readOnly />
+                        <input value = {returnDate.year} placeholder = "YYYY" readOnly />
                         </div>
                     </div>
-
+                    {formError && <p className="reservationFormError">{formError}</p>}
                     <button
-                        type="submit"
-                        className="reservationSubmitButton"
-                        disabled={availableCopies <= 0}
+                        type = "submit"
+                        className = "reservationSubmitButton"
+                        disabled = {availableCopies <= 0}
                     >
                         Reserve the Book
                     </button>

@@ -86,3 +86,190 @@
     from { opacity: 1; }
     to { opacity: 0; }
 }
+
+
+/* filter cuz im not making a new css for just this */
+
+.filterOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 1200;
+    background: rgba(0, 0, 0, 0.12);
+    display: flex;
+    justify-content: flex-end;
+}
+
+.filterModal {
+    position: fixed;
+    top: 76px;
+    right: 18px;
+    z-index: 1200;
+    width: 270px;
+    height: fit-content;
+    margin: 78px 18px 0 0; 
+    padding: 14px 14px 16px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    animation: filterPopIn 140ms ease-out;
+}
+
+@keyframes filterPopIn {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.filterModalHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 4px 2px 10px;
+    border-bottom: 1px solid var(--border);
+}
+
+.filterModalHeader span {
+    font-size: 14px;
+    font-weight: 900;
+    letter-spacing: 0.2px;
+}
+
+.filterCloseButton {
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    padding: 4px 6px;
+    border-radius: 8px;
+}
+
+.filterCloseButton:hover {
+    background: var(--surface-2);
+    color: var(--text);
+}
+
+.filterSection {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.filterSectionTitle {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--text);
+}
+
+.filterSectionTitle::after {
+    content: "";
+    display: block;
+    height: 1px;
+    background: var(--border);
+    margin-top: 8px;
+    opacity: 0.9;
+}
+
+.filterRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 12.5px;
+    color: var(--text);
+}
+
+.filterRow span {
+    flex: 1;
+    color: var(--text);
+    opacity: 0.95;
+}
+
+.filterRow input[type="checkbox"] {
+    width: 34px;
+    height: 18px;
+    appearance: none;
+    background: var(--pill);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    position: relative;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+
+.filterRow input[type="checkbox"]::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background: var(--surface);
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    transition: transform 140ms ease;
+    box-shadow: var(--shadow);
+}
+
+.filterRow input[type="checkbox"]:checked {
+    background: var(--text);
+    border-color: var(--text);
+}
+
+.filterRow input[type="checkbox"]:checked::after {
+    transform: translateX(16px);
+}
+
+
+.filterGenres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding-top: 2px;
+}
+
+.filterGenre {
+    border: 1px solid var(--border);
+    background: var(--pill);
+    color: var(--text);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    opacity: 0.9;
+    transition: transform 120ms ease, opacity 120ms ease, filter 120ms ease;
+}
+
+.filterGenre:hover {
+    opacity: 1;
+    transform: translateY(-1px);
+    filter: brightness(0.98);
+}
+
+.filterGenreSelected {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+    opacity: 1;
+}
+
+
+
+@media (max-width: 520px) {
+    .filterModal {
+        width: calc(100% - 24px);
+        margin: auto 12px;
+    }
+}

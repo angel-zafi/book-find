@@ -1,50 +1,112 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import "../css/requestbox.css"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { faTrash } from "@fortawesome/free-solid-svg-icons";
 
 // componetns
 import Header from "../components/Header";
 import MenuSidebar from "../components/MenuSideBar";
-
-// data ?? yeah data folder
-import { REQUESTS } from "../data/requests";
+import { useAuth } from "../auth/AuthContext";
 
 function RequestBoxPage() {
+    const { currentUser } = useAuth(); 
+
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
     const [titleInput, setTitleInput] = useState("");
     const [authorInput, setAuthorInput] = useState("");
 
-    const [requests, setRequests] = useState(REQUESTS);
+    const [requests, setRequests] = useState([]);
+    const [loading, setLoading] = useState(true);
+    const [loadErr, setLoadErr] = useState("");
 
-    const handleSubmit = (e) => {
+    useEffect(() => {
+        let alive = true;
+
+        async function loadRequests() {
+        try {
+            setLoading(true);
+            setLoadErr("");
+
+            const res = await fetch("http://localhost:5050/requests");
+            const data = await res.json();
+
+            if (!res.ok) throw new Error(data.message || "Failed to load requests");
+            if (alive) setRequests(data);
+        } catch (e) {
+            if (alive) setLoadErr(e.message || "Failed to load");
+        } finally {
+            if (alive) setLoading(false);
+        }
+        }
+
+        loadRequests();
+        return () => {
+        alive = false;
+        };
+    }, []);
+
+    const handleSubmit = async (e) => {
         e.preventDefault();
 
         const trimmedTitle = titleInput.trim();
         const trimmedAuthor = authorInput.trim();
         if (!trimmedTitle || !trimmedAuthor) return;
 
-        const nextNumber = requests.length + 1;
-        const request_id = `RQ${String(nextNumber).padStart(4, "0")}`;
+        // if user isn't logged in, you can block posting
+        if (!currentUser) {
+        alert("Please log in to submit a request.");
+        return;
+        }
 
-        const newRequest = {
-            request_id,
+        try {
+        const res = await fetch("http://localhost:5050/requests", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
             book_name: trimmedTitle,
             author_name: trimmedAuthor,
-            completed: false,
-        };
+            createdBy: currentUser.user_id, 
+            }),
+        });
 
-        setRequests((prev) => [...prev, newRequest]);
+        const created = await res.json();
+        if (!res.ok) throw new Error(created.message || "Failed to create request");
+
+        setRequests((prev) => [created, ...prev]);
         setTitleInput("");
         setAuthorInput("");
+        } catch (err) {
+            console.error(err);
+            alert(err.message || "Error creating request");
+        }
     };
 
-    const toggleCompleted = (request_id) => {
+    const deleteRequest = async (request_id) => {
+        if (!currentUser) return;
+
+        try {
+        const res = await fetch(`http://localhost:5050/requests/${request_id}`, {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ userId: currentUser.user_id }),
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to delete request");
+
+        setRequests((prev) => prev.filter((r) => r.request_id !== request_id));
+        } catch (err) {
+        console.error(err);
+        alert(err.message || "Error deleting request");
+        }
+    };
+
+    const toggleCompletedLocalOnly = (request_id) => {
         setRequests((prev) =>
-            prev.map((r) =>
-                r.request_id === request_id
-                    ? { ...r, completed: !r.completed }
-                    : r
-            )
+        prev.map((r) =>
+            r.request_id === request_id ? { ...r, completed: !r.completed } : r
+        )
         );
     };
 
@@ -102,49 +164,51 @@ function RequestBoxPage() {
 
                 {/* other reqs */}
                 <section className = "otherRequestsSection">
-                    <h2 className = "sectionTitle"> Other Requests </h2>
+                <h2 className = "sectionTitle"> Other Requests </h2>
 
-                    <div className = "requestCardsRow">
-                        {[...requests]
-                        .slice()
-                        // .reverse()
-                        .map((req, index) => (
-                            <article
-                                key = {req.request_id}
-                                className = {
-                                    "requestCard" +
-                                    (req.completed ? " requestCard--fulfilled" : "")
-                                }
-                            >
-                                <header className = "requestCardHeader">
-                                    {/* id */}
-                                    <span className = "requestId">
-                                        Req - {String(index + 1).padStart(2, "0")}
-                                    </span>
-                                </header>
+                <div className = "requestCardsRow">
+                    {[...requests]
+                    .slice()
+                    .map((req, index) => (
+                        <article
+                        key = {req.request_id}
+                        className = {
+                            "requestCard" + (req.completed ? " requestCard--fulfilled" : "")
+                        }
+                        >
+                        <header className = "requestCardHeader">
+                            <span className = "requestId">
+                            Req - {String(index + 1).padStart(2, "0")}
+                            </span>
 
-                                <div className = "requestCardBody">
-                                    <h3 className = "requestTitle">
-                                        {req.book_name}
-                                    </h3>
-                                    <p className = "requestAuthor">
-                                        {req.author_name}
-                                    </p>
-                                </div>
+                            {currentUser && req.createdBy === currentUser.user_id && (
+                                <button
+                                    type = "button"
+                                    className = "requestDeleteIcon"
+                                    onClick = {() => deleteRequest(req.request_id)}
+                                    aria-label = "Delete request"
+                                    title = "Delete your request"
+                                >
+                                    <FontAwesomeIcon icon = {faTrash} />
+                                </button>
+                            )}
+                        </header>
 
-                                {req.completed && (
-                                    <div className = "requestStatus">
-                                        <span
-                                            className = "tickIcon"
-                                            aria-label = "Fulfilled"
-                                        >
-                                            ✓
-                                        </span>
-                                    </div>
-                                )}
-                            </article>
-                        ))}
-                    </div>
+                        <div className = "requestCardBody">
+                            <h3 className = "requestTitle">{req.book_name}</h3>
+                            <p className = "requestAuthor">{req.author_name}</p>
+                        </div>
+
+                        {req.completed && (
+                            <div className = "requestStatus">
+                            <span className = "tickIcon" aria-label = "Fulfilled">
+                                ✓
+                            </span>
+                            </div>
+                        )}
+                        </article>
+                    ))}
+                </div>
                 </section>
             </main>
         </div>
