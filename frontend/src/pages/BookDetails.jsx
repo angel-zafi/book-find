@@ -125,9 +125,16 @@ function BookDetails() {
                     />
                     </button>
 
-                    <div className = "bookDetailsLocationBox">
-                    <h3>Location</h3>
-                    <p>{book.location}</p>
+                    <div className="bookDetailsLocationBox">
+                        <h3 >Location </h3>
+
+                        {book.location ? (
+                            <p>
+                            Level {book.location.level} · Shelf {book.location.shelf}
+                            </p>
+                        ) : (
+                            <p style = {{ color: "var(--muted)" }}> Location unavailable </p>
+                        )}
                     </div>
 
                     <div className = "bookDetailsCopiesPill">{copiesText}</div>

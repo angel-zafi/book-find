@@ -44,6 +44,20 @@ const router = express.Router();
  *         bookmark:
  *           type: boolean
  *           example: false
+ *         location:
+ *           type: object
+ *           required:
+ *             - level
+ *             - shelf
+ *          properties:
+ *             level:
+ *               type: integer
+ *               minimum: 3
+ *               maximum: 8
+ *               example: 6
+ *            shelf:
+ *               type: string
+ *               example: FIC-2
  */
 
 
@@ -60,7 +74,46 @@ const router = express.Router();
  *       content:
  *         application/json:
  *           schema:
- *             $ref: '#/components/schemas/Book'
+ *             type: object
+ *             required:
+ *               - book_id
+ *               - author_id
+ *               - title
+ *               - description
+ *               - location
+ *             properties:
+ *               book_id:
+ *                 type: string
+ *                 example: BK1001
+ *               author_id:
+ *                 type: string
+ *                 example: AU1001
+ *               title:
+ *                 type: string
+ *                 example: Crime and Punishment
+ *               description:
+ *                 type: string
+ *                 example: A story where Raskolnikov...
+ *               language:
+ *                 type: string
+ *                 example: English
+ *               bookmark:
+ *                 type: boolean
+ *                 example: false
+ *               location:
+ *                 type: object
+ *                 required:
+ *                   - level
+ *                   - shelf
+ *                 properties:
+ *                   level:
+ *                     type: integer
+ *                     minimum: 3
+ *                     maximum: 8
+ *                     example: 6
+ *                   shelf:
+ *                     type: string
+ *                     example: FIC-2
  *     responses:
  *       201:
  *         description: Book created
@@ -71,16 +124,22 @@ const router = express.Router();
  */
 router.post("/", async (req, res) => {
     try {
-        const { book_id, author_id, title, description, language, bookmark } = req.body;
+        const { book_id, author_id, title, description, language, location, bookmark } = req.body;
 
         if (!book_id || !author_id || !title || !description) {
             return res.status(400).json({
-                message: "book_id, author_id, title, and description are required",
+                message: "book_id, author_id, title, and description are required !",
+            });
+        }
+
+        if (!location || !location.level || !location.shelf) {
+            return res.status(400).json({
+                message: "location.level and location.shelf are required !",
             });
         }
 
         const exists = await Book.findOne({ book_id: book_id.trim() });
-        if (exists) return res.status(409).json({ message: "book_id already exists" });
+        if (exists) return res.status(409).json({ message: "book_id already exists !" });
 
         const created = await Book.create({
             book_id: book_id.trim(),
@@ -89,6 +148,10 @@ router.post("/", async (req, res) => {
             description,
             language: (language || "English").trim(),
             bookmark: typeof bookmark === "boolean" ? bookmark : false,
+            location: {
+                level: Number(location.level),
+                shelf: location.shelf.trim(),
+            },
         });
 
         res.status(201).json(created);
@@ -150,9 +213,46 @@ router.get("/homepage", async (req, res) => {
  *         content:
  *           application/json:
  *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Book'
+ *             type: object
+ *             required:
+ *               - book_id
+ *               - author_id
+ *               - title
+ *               - description
+ *               - location
+ *             properties:
+ *               book_id:
+ *                 type: string
+ *                 example: BK1001
+ *               author_id:
+ *                 type: string
+ *                 example: AU1001
+ *               title:
+ *                 type: string
+ *                 example: Crime and Punishment
+ *               description:
+ *                 type: string
+ *                 example: A story where Raskolnikov...
+ *               language:
+ *                 type: string
+ *                 example: English
+ *               bookmark:
+ *                 type: boolean
+ *                 example: false
+ *               location:
+ *                 type: object
+ *                 required:
+ *                   - level
+ *                   - shelf
+ *                 properties:
+ *                   level:
+ *                     type: integer
+ *                     minimum: 3
+ *                     maximum: 8
+ *                     example: 6
+ *                   shelf:
+ *                     type: string
+ *                     example: FIC-2
  */
 router.get("/", async (req, res) => {
     try {

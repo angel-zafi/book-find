@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
+
+// css
 import "../css/requestbox.css"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faCircleCheck } from "@fortawesome/free-solid-svg-icons";
 
 // componetns
 import Header from "../components/Header";
@@ -24,25 +27,25 @@ function RequestBoxPage() {
         let alive = true;
 
         async function loadRequests() {
-        try {
-            setLoading(true);
-            setLoadErr("");
+            try {
+                setLoading(true);
+                setLoadErr("");
 
-            const res = await fetch("http://localhost:5050/requests");
-            const data = await res.json();
+                const res = await fetch("http://localhost:5050/requests");
+                const data = await res.json();
 
-            if (!res.ok) throw new Error(data.message || "Failed to load requests");
-            if (alive) setRequests(data);
-        } catch (e) {
-            if (alive) setLoadErr(e.message || "Failed to load");
-        } finally {
-            if (alive) setLoading(false);
-        }
+                if (!res.ok) throw new Error(data.message || "Failed to load requests");
+                if (alive) setRequests(data);
+            } catch (e) {
+                if (alive) setLoadErr(e.message || "Failed to load");
+            } finally {
+                if (alive) setLoading(false);
+            }
         }
 
         loadRequests();
         return () => {
-        alive = false;
+            alive = false;
         };
     }, []);
 
@@ -53,7 +56,7 @@ function RequestBoxPage() {
         const trimmedAuthor = authorInput.trim();
         if (!trimmedTitle || !trimmedAuthor) return;
 
-        // if user isn't logged in, you can block posting
+        // block user if not logged in yet
         if (!currentUser) {
         alert("Please log in to submit a request.");
         return;
@@ -126,7 +129,7 @@ function RequestBoxPage() {
             onClose = {() => setIsMenuOpen(false)}
             />
 
-            <main className="requestBoxContent">
+            <main className = "requestBoxContent">
                 {/* form */}
                 <section className = "requestFormSection">
                     <h2 className = "sectionTitle"> Request Form </h2>
@@ -201,9 +204,9 @@ function RequestBoxPage() {
 
                         {req.completed && (
                             <div className = "requestStatus">
-                            <span className = "tickIcon" aria-label = "Fulfilled">
-                                ✓
-                            </span>
+                                <span className = "tickIcon" aria-label = "Fulfilled">
+                                <FontAwesomeIcon icon={faCircleCheck} />
+                                </span>
                             </div>
                         )}
                         </article>

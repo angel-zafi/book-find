@@ -34,6 +34,20 @@ const bookSchema = new mongoose.Schema(
             type: Boolean, 
             default: false 
         },
+
+        location: {
+            level: {
+                type: Number,
+                min: 3,
+                max: 8,
+                required: true,
+            },
+            shelf: {
+                type: String,
+                required: true,
+                trim: true,
+            },
+        },
     },
     { timestamps: true }
 );

@@ -179,7 +179,7 @@
     width: 34px;
     height: 34px;
     border-radius: 999px;
-    background: var(--text);
+    background: #38a325;
     color: var(--bg);
     display: grid;
     place-items: center;
