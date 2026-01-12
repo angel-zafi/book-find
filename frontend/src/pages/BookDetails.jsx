@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "../auth/AuthContext";
 
 // css stuff
 import "../css/bookdetail.css"
@@ -20,6 +21,9 @@ function BookDetails() {
 
     const [book, setBook] = useState(null);
     const [loading, setLoading] = useState(true);
+
+    const { currentUser } = useAuth?.() ?? {};
+    const isLibrarian = currentUser?.role === "librarian";
 
     const toggleBookmark = async () => {
         if (!book) return;
@@ -140,11 +144,31 @@ function BookDetails() {
                     <div className = "bookDetailsCopiesPill">{copiesText}</div>
 
                     <button
-                    className = "bookDetailsReserveButton"
-                    onClick = {() => navigate(`/reservationForm/${book.book_id}`)}
+                    className="bookDetailsReserveButton"
+                    onClick={() => navigate(`/reservationForm/${book.book_id}`)}
                     >
                     Make A <br /> RESERVATION
                     </button>
+
+                    {isLibrarian && (
+                        <div className = "bookDetailsLibrarianRow">
+                            <button
+                            type = "button"
+                            className = "bookDetailsEditButton"
+                            onClick = {() => navigate(`/editBook/${book.book_id}`)}
+                            >
+                            Edit
+                            </button>
+
+                            <button
+                            type = "button"
+                            className = "bookDetailsDeleteButton"
+                            onClick = {() => deleteBookHandler(book.book_id)}
+                            >
+                            Delete
+                            </button>
+                        </div>
+                    )}
 
                     {book.genres.length > 0 && (
                     <div className = "bookDetailsGenres">

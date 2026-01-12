@@ -1,5 +1,4 @@
 
-
 .bookDetailsPage {
     min-height: 100vh;
     background: var(--bg);
@@ -83,7 +82,11 @@
     opacity: 0.95;
 }
 
-
+.bookDetailsLibrarianRow {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
 
 .bookDetailsActions {
     border: 2px solid var(--border);
@@ -210,7 +213,33 @@
 }
 
 
+.bookDetailsEditButton,
+.bookDetailsDeleteButton {
+    min-height: 48px;
+    border-radius: 16px;
+    border: 2px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-weight: 800;
+    font-size: 12px;
+    cursor: pointer;
+    transition: transform 120ms ease, opacity 120ms ease;
+}
 
+.bookDetailsEditButton:hover,
+.bookDetailsDeleteButton:hover {
+    transform: translateY(-1px);
+    opacity: 0.92;
+}
+
+.bookDetailsEditButton:active,
+.bookDetailsDeleteButton:active {
+    transform: translateY(0);
+}
+
+.bookDetailsDeleteButton {
+    opacity: 0.9;
+}
 
 @media (max-width: 860px) {
     .bookDetailsMain {

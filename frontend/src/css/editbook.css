@@ -1,0 +1,223 @@
+.editBookPage {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.editBookContent {
+  max-width: 980px;
+  margin: 18px auto 0;
+  padding: 22px 18px;
+  box-sizing: border-box;
+  position: relative;
+}
+
+.editBookBackButton {
+  position: absolute;
+  left: 6px;
+  top: 10px;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.editBookShell {
+  margin-top: 18px;
+  display: grid;
+  grid-template-columns: 320px 1fr;
+  gap: 24px;
+}
+
+.editBookPreviewPane {
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.editBookCover {
+  width: 100%;
+  height: 240px;
+  background: var(--cover);
+  border-radius: 2px;
+  box-shadow: var(--shadow);
+}
+
+.editBookMeta h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 800;
+}
+
+.editBookMeta h3 {
+  margin: 0 0 10px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.editBookMeta p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text);
+  opacity: 0.95;
+}
+
+.editBookMiniBox {
+  border-radius: 18px;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  padding: 14px 16px;
+}
+
+.editBookMiniBox h4 {
+  margin: 0 0 8px;
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+.editBookMiniBox p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.editBookFormPane {
+  min-width: 0;
+}
+
+.editBookCard {
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  padding: 20px;
+}
+
+.editBookCardHeader {
+  margin-bottom: 14px;
+}
+
+.editBookCardTitle {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 900;
+}
+
+.editBookCardSubtitle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.editBookForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.editBookLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text);
+}
+
+.editBookInput,
+.editBookTextarea {
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 10px 12px;
+  outline: none;
+  font-size: 12px;
+}
+
+.editBookTextarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+.editBookRow2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.editBookLocationBox {
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 18px;
+  padding: 14px 16px;
+}
+
+.editBookLocationTitle {
+  margin: 0 0 10px;
+  font-size: 12px;
+  letter-spacing: 0.8px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.editBookError {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.editBookButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.editBookSecondaryBtn,
+.editBookPrimaryBtn {
+  min-height: 48px;
+  border-radius: 16px;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-weight: 900;
+  font-size: 12px;
+  cursor: pointer;
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+
+.editBookSecondaryBtn:hover,
+.editBookPrimaryBtn:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+.editBookSecondaryBtn:active,
+.editBookPrimaryBtn:active {
+  transform: translateY(0);
+}
+
+@media (max-width: 860px) {
+  .editBookShell {
+    grid-template-columns: 1fr;
+  }
+
+  .editBookRow2 {
+    grid-template-columns: 1fr;
+  }
+
+  .editBookCover {
+    height: 220px;
+  }
+}

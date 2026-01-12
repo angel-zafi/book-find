@@ -11,6 +11,8 @@ function AddBook() {
     const [summary, setSummary] = useState("");
     const [genres, setGenres] = useState("");
     const [copiesCount, setCopiesCount] = useState(1);
+    const [floor, setFloor] = useState("");
+    const [shelf, setShelf] = useState("");
     const [cover, setCover] = useState(null);
 
     const navigate = useNavigate();
@@ -26,9 +28,13 @@ function AddBook() {
         fd.append("author_name", author);
         fd.append("copies_count", String(copiesCount));
         fd.append("language", "English");
-
-        // required by backend (until you add inputs)
-        fd.append("location", JSON.stringify({ level: 6, shelf: "FIC-2" }));
+        fd.append(
+            "location",
+            JSON.stringify({
+                level: Number(floor),
+                shelf: shelf.trim(),
+            })
+        );
 
         // optional
         if (genres.trim()) fd.append("genres", genres);
@@ -102,6 +108,34 @@ function AddBook() {
                     onChange = {(e) => setCopiesCount(Number(e.target.value))}
                     required
                 />
+                </label>
+
+                <label className="addBookLabel">
+                Location
+                <div className = "locationGroup">
+                    <div className = "locationField">
+                        <span className = "locationLabel"> Floor </span>
+                        <input
+                            type = "number"
+                            min = "3"
+                            max = "8"
+                            value = {floor}
+                            onChange = {(e) => setFloor(e.target.value)}
+                            required
+                        />
+                        </div>
+
+                        <div className = "locationField">
+                        <span className = "locationLabel"> Shelf </span>
+                        <input
+                            type = "text"
+                            placeholder = "e.g. FIC-2"
+                            value = {shelf}
+                            onChange = {(e) => setShelf(e.target.value)}
+                            required
+                        />
+                    </div>
+                </div>
                 </label>
 
                 <label className = "addBookLabel">

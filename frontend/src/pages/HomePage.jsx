@@ -8,6 +8,7 @@ import MenuSidebar from "../components/MenuSideBar";
 import FilterModal from "../components/FilterModal";
 import SearchBar from "../components/SearchBar";
 import BookCard from "../components/BookCard";
+
 import AddBookButton from "../components/AddBookButton";
 
 // alphabeticla sort
@@ -126,50 +127,50 @@ function HomePage() {
   const orderedRanges = ["A - F", "G - L", "M - R", "S - Z", "#"];
 
   return (
-    <div className="homepage">
+    <div className = "homepage">
       <Header
-        primary="BookEasy"
-        secondary="Request Box"
-        emphasize="primary"
-        onMenuClick={() => setIsMenuOpen(true)}
+        primary = "BookEasy"
+        secondary = "Request Box"
+        emphasize = "primary"
+        onMenuClick = {() => setIsMenuOpen(true)}
       />
 
       <MenuSidebar
-        isOpen={isMenuOpen}
-        onClose={() => setIsMenuOpen(false)}
+        isOpen = {isMenuOpen}
+        onClose = {() => setIsMenuOpen(false)}
       />
 
       <FilterModal
-        isOpen={isFilterOpen}
-        filters={filters}
-        onChange={setFilters}
-        onClose={() => setIsFilterOpen(false)}
-        genres={genreOptions}
+        isOpen = {isFilterOpen}
+        filters = {filters}
+        onChange = {setFilters}
+        onClose = {() => setIsFilterOpen(false)}
+        genres = {genreOptions}
       />
 
-      <div className="homepageToolsRow">
+      <div className = "homepageToolsRow">
         <AddBookButton />
-        <div className="homepageSearchWrap">
+        <div className = "homepageSearchWrap">
           <SearchBar
-            value={searchText}
-            onChange={setSearchText}
-            onFilterClick={() => setIsFilterOpen(true)}
+            value = {searchText}
+            onChange = {setSearchText}
+            onFilterClick = {() => setIsFilterOpen(true)}
           />
         </div>
       </div>
 
-      <main className="homepageContent">
+      <main className = "homepageContent">
         {orderedRanges.map((rangeLabel) => {
           const booksInRange = grouped[rangeLabel];
           if (!booksInRange || booksInRange.length === 0) return null;
 
           return (
-            <section key={rangeLabel} className="homepageSection">
-              <h2 className="homepageSectionTitle">{rangeLabel}</h2>
+            <section key = {rangeLabel} className = "homepageSection">
+              <h2 className = "homepageSectionTitle">{rangeLabel}</h2>
 
-              <div className="homepageBooksRow">
+              <div className = "homepageBooksRow">
                 {booksInRange.map((book) => (
-                  <BookCard key={book.book_id} book={book} />
+                  <BookCard key = {book.book_id} book = {book} />
                 ))}
               </div>
             </section>

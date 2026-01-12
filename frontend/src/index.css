@@ -107,3 +107,91 @@ body {
   background: var(--bg);
   color: var(--text);
 }
+
+/* form  cuz im not making another css idc */
+:root {
+  /* optional extra tokens for forms */
+  --focus: var(--placeholder); /* simple: uses existing token */
+  --input-radius: 10px;
+  --input-pad-y: 10px;
+  --input-pad-x: 12px;
+}
+
+/* make form controls inherit your app font */
+input,
+textarea,
+select,
+button {
+  font-family: inherit;
+}
+
+/* unified input visuals */
+input,
+textarea,
+select {
+  width: 100%;
+  box-sizing: border-box;
+
+  background: var(--surface);
+  color: var(--text);
+
+  border: 1px solid var(--border);
+  border-radius: var(--input-radius);
+
+  padding: var(--input-pad-y) var(--input-pad-x);
+  font-size: 14px;
+  line-height: 1.4;
+
+  outline: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+
+/* placeholder */
+input::placeholder,
+textarea::placeholder {
+  color: var(--placeholder);
+}
+
+/* focus */
+input:focus,
+textarea:focus,
+select:focus {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent);
+}
+
+/* textarea behavior */
+textarea {
+  resize: vertical;
+  min-height: 110px;
+}
+
+/* select tweaks */
+select {
+  cursor: pointer;
+}
+
+/* disabled state */
+input:disabled,
+textarea:disabled,
+select:disabled,
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* optional: error style you can apply via class */
+.inputInvalid {
+  border-color: #c05b5b;
+  box-shadow: 0 0 0 3px rgba(192, 91, 91, 0.18);
+}
+
+/* optional: subtle “chip/pill” button that matches your theme */
+.buttonPill {
+  border: 1px solid var(--border);
+  background: var(--pill);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 10px 14px;
+  cursor: pointer;
+}

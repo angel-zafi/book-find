@@ -258,6 +258,56 @@ router.get("/:book_id", async (req, res) => {
     }
 });
 
+
+
+// PUT /books/:bookId
+router.put("/books/:bookId", async (req, res) => {
+    try {
+        const { bookId } = req.params;
+
+        const {
+        author_id,
+        title,
+        description,
+        language,
+        bookmark,
+        cover_url,
+        location,
+        } = req.body;
+
+        const update = {};
+
+        if (author_id !== undefined) update.author_id = author_id;
+        if (title !== undefined) update.title = title;
+        if (description !== undefined) update.description = description;
+        if (language !== undefined) update.language = language;
+        if (bookmark !== undefined) update.bookmark = bookmark;
+        if (cover_url !== undefined) update.cover_url = cover_url;
+
+        if (location !== undefined) {
+        if (location.level !== undefined) update["location.level"] = location.level;
+        if (location.shelf !== undefined) update["location.shelf"] = location.shelf;
+        }
+
+        const updated = await Book.findOneAndUpdate(
+        { book_id: bookId },
+        { $set: update },
+        { new: true, runValidators: true }
+        );
+
+        if (!updated) {
+        return res.status(404).json({ message: "Book not found" });
+        }
+
+        return res.json({ message: "Book updated", book: updated });
+    } catch (err) {
+        return res.status(400).json({
+        message: err.message || "Failed to update book",
+        });
+    }
+});
+
+
 // PATCH BOOKMARK
 router.patch("/:book_id/bookmark", async (req, res) => {
     try {
