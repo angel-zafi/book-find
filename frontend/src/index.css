@@ -76,12 +76,16 @@ h1 {
 :root {
   --bg: #ffffff;
   --text: #2b2b2b;
+  --subtext: #505050;
   --muted: #8a8a8a;
+
   --border: #cfc6c6;
   --surface: #ffffff;
   --surface-2: #f3f3f3;
+
   --placeholder: #9a9a9a;
   --shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
+
   --cover: #d9d9d9;
   --pill: #d6d6d6;
 }
@@ -90,6 +94,7 @@ h1 {
 body[data-theme = "dark"] {
   --bg: #0f1115;
   --text: #e9e9e9;
+  --subtext: #c7c7c7;
   --muted: #b5b5b5;
 
   --border: #2a2f3a;
@@ -108,90 +113,98 @@ body {
   color: var(--text);
 }
 
+
+
 /* form  cuz im not making another css idc */
-:root {
-  /* optional extra tokens for forms */
-  --focus: var(--placeholder); /* simple: uses existing token */
-  --input-radius: 10px;
-  --input-pad-y: 10px;
-  --input-pad-x: 12px;
+:root{
+  --control-bg: var(--surface);
+  --control-border: var(--border);
+  --control-text: var(--text);
+  --control-placeholder: var(--placeholder);
+  --control-radius: 8px;
+  --control-pad-y: 10px;
+  --control-pad-x: 12px;
+  --button-radius: 18px;
+  --button-border-w: 2px;
 }
 
-/* make form controls inherit your app font */
 input,
 textarea,
 select,
-button {
+button{
   font-family: inherit;
 }
 
-/* unified input visuals */
+.formLabel{
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 16px;
+}
+
 input,
 textarea,
-select {
+select{
   width: 100%;
   box-sizing: border-box;
 
-  background: var(--surface);
-  color: var(--text);
+  padding: var(--control-pad-y) var(--control-pad-x);
+  border-radius: var(--control-radius);
+  border: 1px solid var(--control-border);
 
-  border: 1px solid var(--border);
-  border-radius: var(--input-radius);
+  background: var(--control-bg);
+  color: var(--control-text);
 
-  padding: var(--input-pad-y) var(--input-pad-x);
   font-size: 14px;
-  line-height: 1.4;
-
   outline: none;
-  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+
+  transition: border-color 120ms ease, filter 120ms ease;
 }
 
-/* placeholder */
 input::placeholder,
-textarea::placeholder {
-  color: var(--placeholder);
+textarea::placeholder{
+  color: var(--control-placeholder);
 }
 
-/* focus */
 input:focus,
 textarea:focus,
-select:focus {
-  border-color: var(--focus);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 25%, transparent);
+select:focus{
+  border-color: var(--control-placeholder);
 }
 
-/* textarea behavior */
-textarea {
+textarea{
   resize: vertical;
-  min-height: 110px;
 }
 
-/* select tweaks */
-select {
+select{
   cursor: pointer;
 }
 
-/* disabled state */
-input:disabled,
-textarea:disabled,
-select:disabled,
-button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.formSubmit{
+  margin-top: 10px;
+  width: 100%;
+  padding: 10px 0;
+  border-radius: var(--button-radius);
+  border: var(--button-border-w) solid var(--border);
+  background: var(--pill);
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
-/* optional: error style you can apply via class */
-.inputInvalid {
-  border-color: #c05b5b;
-  box-shadow: 0 0 0 3px rgba(192, 91, 91, 0.18);
+.formSubmit:hover{
+  filter: brightness(0.98);
 }
 
-/* optional: subtle “chip/pill” button that matches your theme */
-.buttonPill {
+.formButton{
+  padding: 10px 14px;
+  border-radius: 10px;
   border: 1px solid var(--border);
   background: var(--pill);
   color: var(--text);
-  border-radius: 999px;
-  padding: 10px 14px;
   cursor: pointer;
 }

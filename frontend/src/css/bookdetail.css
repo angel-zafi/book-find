@@ -67,7 +67,7 @@
 }
 
 .bookDetailsAuthor {
-    font-size: 14px;
+    font-size: 18px;
     font-weight: 700;
     margin: 0 0 10px;
     text-align: center;
@@ -75,7 +75,7 @@
 }
 
 .bookDetailsDescription {
-    font-size: 13px;
+    font-size: 15px;
     line-height: 1.45;
     margin: 0;
     color: var(--text);
@@ -139,7 +139,7 @@
 
 .bookDetailsLocationBox h3 {
     text-align: center;
-    font-size: 12px;
+    font-size: 16px;
     letter-spacing: 0.8px;
     font-weight: 800;
     margin: 0 0 10px;
@@ -148,7 +148,8 @@
 
 .bookDetailsLocationBox p {
     margin: 0;
-    font-size: 12px;
+    font-size: 17px;
+    font-weight: 500;
     line-height: 1.4;
     color: var(--muted);
 }
@@ -163,7 +164,8 @@
     border-radius: 999px;
     background: var(--pill);
     color: var(--muted);
-    font-size: 11px;
+    font-size: 14px;
+    font-weight: 500;
     user-select: none;
 }
 
@@ -176,10 +178,11 @@
     background: var(--surface-2);
     color: var(--text);
     font-weight: 800;
-    font-size: 12px;
+    font-size: 15px;
     letter-spacing: 0.2px;
     cursor: pointer;
     transition: transform 120ms ease, opacity 120ms ease;
+    text-transform: uppercase;
 }
 
 .bookDetailsReserveButton:hover {
@@ -205,11 +208,12 @@
     justify-content: center;
     height: 24px;
     min-width: 76px;
-    padding: 0 14px;
+    padding: 2px 15px;
     border-radius: 999px;
     background: var(--pill);
     color: var(--muted);
-    font-size: 11px;
+    font-size: 14px;
+    font-weight: 500;
 }
 
 
@@ -219,9 +223,9 @@
     border-radius: 16px;
     border: 2px solid var(--border);
     background: var(--surface-2);
-    color: var(--text);
+    color: var(--subtext);
     font-weight: 800;
-    font-size: 12px;
+    font-size: 14px;
     cursor: pointer;
     transition: transform 120ms ease, opacity 120ms ease;
 }

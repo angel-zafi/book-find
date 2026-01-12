@@ -147,7 +147,7 @@ function BookDetails() {
                     className="bookDetailsReserveButton"
                     onClick={() => navigate(`/reservationForm/${book.book_id}`)}
                     >
-                    Make A <br /> RESERVATION
+                    Make A <br /> Reservation
                     </button>
 
                     {isLibrarian && (
