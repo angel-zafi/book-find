@@ -8,7 +8,7 @@ import MenuSidebar from "../components/MenuSideBar";
 import FilterModal from "../components/FilterModal";
 import SearchBar from "../components/SearchBar";
 import BookCard from "../components/BookCard";
-import AddBookButton from "../components/AddBook";
+import AddBookButton from "../components/AddBookButton";
 
 // alphabeticla sort
 function getRangeFromTitle(title) {

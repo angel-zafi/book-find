@@ -1,259 +1,237 @@
 import express from "express";
+import path from "path";
+import multer from "multer";
+import fs from "fs";
+
+// models
 import Book from "../models/Book.js";
 import Author from "../models/Author.js";
 import Genre from "../models/Genre.js";
 import BookCopy from "../models/BookCopy.js";
 import Reservation from "../models/Reservation.js";
 
-
 const router = express.Router();
 
-/**
- * @swagger
- * tags:
- *   name: Books
- */
+// picture
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => cb(null, "uploads"),
+    filename: (req, file, cb) => {
+        const ext = path.extname(file.originalname || "");
+        cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
+    },
+});
 
-/**
- * @swagger
- * components:
- *   schemas:
- *     Book:
- *       type: object
- *       required:
- *         - book_id
- *         - author_id
- *         - title
- *         - description
- *       properties:
- *         book_id:
- *           type: string
- *           example: BK1001
- *         author_id:
- *           type: string
- *           example: AU1001
- *         title:
- *           type: string
- *           example: Crime and Punishment
- *         description:
- *           type: string
- *           example: A story where Raskolnikov...
- *         language:
- *           type: string
- *           example: English
- *         bookmark:
- *           type: boolean
- *           example: false
- *         location:
- *           type: object
- *           required:
- *             - level
- *             - shelf
- *          properties:
- *             level:
- *               type: integer
- *               minimum: 3
- *               maximum: 8
- *               example: 6
- *            shelf:
- *               type: string
- *               example: FIC-2
- */
+const upload = multer({
+    storage,
+    limits: { fileSize: 2 * 1024 * 1024 }, // 2MB
+    fileFilter: (req, file, cb) => {
+        if (!file.mimetype?.startsWith("image/")) {
+            return cb(new Error("Only image uploads are allowed"));
+        }
+        cb(null, true);
+    },
+});
+
+const UPLOAD_DIR = "uploads";
+if (!fs.existsSync(UPLOAD_DIR)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
+
+
+function parseLocation(location) {
+    if (!location) return null;
+    if (typeof location === "string") {
+        try {
+            return JSON.parse(location);
+        } catch {
+            return null;
+        }
+    }
+    return location;
+}
+
+function validateBookBody(body) {
+    const { book_id, author_id, title, description } = body;
+
+    if (!book_id || !author_id || !title || !description) {
+        return { ok: false, status: 400, message: "book_id, author_id, title, and description are required !" };
+    }
+
+    const parsedLocation = parseLocation(body.location);
+    if (!parsedLocation?.level || !parsedLocation?.shelf) {
+        return { ok: false, status: 400, message: "location.level and location.shelf are required !" };
+    }
+
+    return { ok: true, parsedLocation };
+}
+
+async function createBookFromBody(body, file) {
+    const { book_id, author_id, title, description, language, bookmark } = body;
+    const { parsedLocation } = validateBookBody(body);
+
+    const exists = await Book.findOne({ book_id: book_id.trim() });
+    if (exists) return { ok: false, status: 409, message: "book_id already exists !" };
+
+    const cover_url = file ? `/uploads/${file.filename}` : "";
+
+    const created = await Book.create({
+        book_id: book_id.trim(),
+        author_id: author_id.trim(),
+        title: title.trim(),
+        description,
+        language: (language || "English").trim(),
+        bookmark: typeof bookmark === "boolean" ? bookmark : false,
+        location: {
+            level: Number(parsedLocation.level),
+            shelf: String(parsedLocation.shelf).trim(),
+        },
+        ...(cover_url ? { cover_url } : {}),
+    });
+
+    return { ok: true, created };
+}
+
+async function enrichBook(book) {
+    const [author, genres, copies, reservations] = await Promise.all([
+        Author.findOne({ author_id: book.author_id }).lean(),
+        Genre.find({ book_id: book.book_id }).lean(),
+        BookCopy.find({ book_id: book.book_id }).lean(),
+        Reservation.find({
+            book_id: book.book_id,
+            return_date: { $in: [null, undefined] },
+        }).lean(),
+    ]);
+
+    const genreNames = genres.map((g) => g.genre_name);
+    const totalCopies = copies.length;
+
+    const borrowedCopyIds = new Set(reservations.map((r) => r.copy_id));
+    const availableCopies = Math.max(totalCopies - borrowedCopyIds.size, 0);
+
+    return {
+        ...book,
+        authorName: author ? author.author_name : "Unknown author",
+        genres: genreNames,
+        totalCopies,
+        availableCopies,
+    };
+}
+
 
 
 
 // POST /books
-/**
- * @swagger
- * /books:
- *   post:
- *     summary: Create a book
- *     tags: [Books]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - book_id
- *               - author_id
- *               - title
- *               - description
- *               - location
- *             properties:
- *               book_id:
- *                 type: string
- *                 example: BK1001
- *               author_id:
- *                 type: string
- *                 example: AU1001
- *               title:
- *                 type: string
- *                 example: Crime and Punishment
- *               description:
- *                 type: string
- *                 example: A story where Raskolnikov...
- *               language:
- *                 type: string
- *                 example: English
- *               bookmark:
- *                 type: boolean
- *                 example: false
- *               location:
- *                 type: object
- *                 required:
- *                   - level
- *                   - shelf
- *                 properties:
- *                   level:
- *                     type: integer
- *                     minimum: 3
- *                     maximum: 8
- *                     example: 6
- *                   shelf:
- *                     type: string
- *                     example: FIC-2
- *     responses:
- *       201:
- *         description: Book created
- *       400:
- *         description: Validation error
- *       409:
- *         description: Duplicate book_id
- */
-router.post("/", async (req, res) => {
+router.post("/", upload.single("cover"), async (req, res) => {
     try {
-        const { book_id, author_id, title, description, language, location, bookmark } = req.body;
+        const { book_id, title, description, author_name, language, bookmark, genres } = req.body;
 
-        if (!book_id || !author_id || !title || !description) {
+        const parsedLocation =
+        typeof req.body.location === "string"
+            ? JSON.parse(req.body.location)
+            : req.body.location;
+
+        if (!book_id || !title || !description || !author_name) {
             return res.status(400).json({
-                message: "book_id, author_id, title, and description are required !",
+                message: "book_id, title, description, and author_name are required",
             });
         }
 
-        if (!location || !location.level || !location.shelf) {
+        if (!parsedLocation?.level || !parsedLocation?.shelf) {
             return res.status(400).json({
-                message: "location.level and location.shelf are required !",
+                message: "location.level and location.shelf are required",
             });
         }
 
         const exists = await Book.findOne({ book_id: book_id.trim() });
         if (exists) return res.status(409).json({ message: "book_id already exists !" });
 
-        const created = await Book.create({
+        const cleanAuthorName = author_name.trim();
+        let author = await Author.findOne({ author_name: cleanAuthorName }).lean();
+
+        if (!author) {
+            const author_id = `AU${Date.now()}`;
+            author = await Author.create({
+                author_id,
+                author_name: cleanAuthorName,
+            });
+        }
+
+        const cover_url = req.file ? `/uploads/${req.file.filename}` : "";
+
+        const createdBook = await Book.create({
             book_id: book_id.trim(),
-            author_id: author_id.trim(),
+            author_id: author.author_id,
             title: title.trim(),
             description,
             language: (language || "English").trim(),
             bookmark: typeof bookmark === "boolean" ? bookmark : false,
             location: {
-                level: Number(location.level),
-                shelf: location.shelf.trim(),
+                level: Number(parsedLocation.level),
+                shelf: String(parsedLocation.shelf).trim(),
             },
+            cover_url,
         });
 
-        res.status(201).json(created);
+        const copies_count = Math.max(Number(req.body.copies_count || 1), 1);
+
+        const copyDocs = Array.from({ length: copies_count }, (_, i) => {
+            const index = String(i + 1).padStart(2, "0");
+
+            return {
+                copy_id: `${createdBook.book_id}-C${index}`,
+                book_id: createdBook.book_id,
+                barcode: `${createdBook.book_id}-BC${index}`,
+            };
+        });
+
+        await BookCopy.insertMany(copyDocs);
+
+        let genreList = [];
+        if (typeof genres === "string" && genres.trim()) {
+            const trimmed = genres.trim();
+            if (trimmed.startsWith("[")) {
+                genreList = JSON.parse(trimmed).map((g) => String(g).trim()).filter(Boolean);
+            } else {
+                genreList = trimmed.split(",").map((g) => g.trim()).filter(Boolean);
+            }
+        }
+
+        if (genreList.length) {
+        const now = Date.now();
+        const genreDocs = genreList.map((genre_name, idx) => ({
+            genre_id: `GN${now}${idx}`,
+            genre_name,
+            book_id: createdBook.book_id,
+        }));
+
+        await Genre.insertMany(genreDocs, { ordered: false });
+        }
+
+        return res.status(201).json({
+            book: createdBook,
+            author,
+            genres: genreList,
+        });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ message: "Server error" });
+        return res.status(500).json({ message: err.message || "Server error" });
     }
 });
+
 
 // GET /books/homepage
 router.get("/homepage", async (req, res) => {
     try {
         const books = await Book.find().sort({ book_id: 1 }).lean();
-
-        const enriched = await Promise.all(
-            books.map(async (book) => {
-                const [author, genres, copies, reservations] = await Promise.all([
-                Author.findOne({ author_id: book.author_id }).lean(),
-                Genre.find({ book_id: book.book_id }).lean(),
-                BookCopy.find({ book_id: book.book_id }).lean(),
-                Reservation.find({
-                    book_id: book.book_id,
-                    return_date: { $in: [null, undefined] },
-                }).lean(),
-                ]);
-
-                const genreNames = genres.map((g) => g.genre_name);
-                const totalCopies = copies.length;
-
-                const borrowedCopyIds = new Set(reservations.map((r) => r.copy_id));
-                const availableCopies = Math.max(totalCopies - borrowedCopyIds.size, 0);
-
-                return {
-                ...book,
-                authorName: author ? author.author_name : "Unknown author",
-                genres: genreNames,
-                totalCopies,
-                availableCopies,
-                };
-            })
-        );
-
+        const enriched = await Promise.all(books.map(enrichBook));
         res.json(enriched);
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Server error" });
     }
 });
-// GET /books  -> all books
-/**
- * @swagger
- * /books:
- *   get:
- *     summary: Get all books
- *     tags: [Books]
- *     responses:
- *       200:
- *         description: List of books
- *         content:
- *           application/json:
- *             schema:
- *             type: object
- *             required:
- *               - book_id
- *               - author_id
- *               - title
- *               - description
- *               - location
- *             properties:
- *               book_id:
- *                 type: string
- *                 example: BK1001
- *               author_id:
- *                 type: string
- *                 example: AU1001
- *               title:
- *                 type: string
- *                 example: Crime and Punishment
- *               description:
- *                 type: string
- *                 example: A story where Raskolnikov...
- *               language:
- *                 type: string
- *                 example: English
- *               bookmark:
- *                 type: boolean
- *                 example: false
- *               location:
- *                 type: object
- *                 required:
- *                   - level
- *                   - shelf
- *                 properties:
- *                   level:
- *                     type: integer
- *                     minimum: 3
- *                     maximum: 8
- *                     example: 6
- *                   shelf:
- *                     type: string
- *                     example: FIC-2
- */
+
+// GET /books
 router.get("/", async (req, res) => {
     try {
         const books = await Book.find().sort({ book_id: 1 });
@@ -264,56 +242,7 @@ router.get("/", async (req, res) => {
     }
 });
 
-// new schema for id
-/**
- * @swagger
- * components:
- *   schemas:
- *     BookDetails:
- *       allOf:
- *         - $ref: '#/components/schemas/Book'
- *         - type: object
- *           properties:
- *             authorName:
- *               type: string
- *               example: Fyodor Dostoevsky
- *             genres:
- *               type: array
- *               items:
- *                 type: string
- *               example: ["Novel", "Crime Fiction"]
- *             totalCopies:
- *               type: integer
- *               example: 3
- *             availableCopies:
- *               type: integer
- *               example: 2
- */
-
-// GET ID
-/**
- * @swagger
- * /books/{book_id}:
- *   get:
- *     summary: Get full book details by book_id
- *     tags: [Books]
- *     parameters:
- *       - in: path
- *         name: book_id
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       200:
- *         description: Book details
- *         content:
- *           application/json:
- *             schema:
- *               $ref: '#/components/schemas/BookDetails'
- *       404:
- *         description: Book not found
- */
-
+// GET /books/:book_id
 router.get("/:book_id", async (req, res) => {
     try {
         const { book_id } = req.params;
@@ -321,48 +250,21 @@ router.get("/:book_id", async (req, res) => {
         const book = await Book.findOne({ book_id }).lean();
         if (!book) return res.status(404).json({ message: "Book not found" });
 
-        const author = await Author.findOne({
-        author_id: book.author_id,
-        }).lean();
-
-        const genres = await Genre.find({ book_id }).lean();
-        const genreNames = genres.map((g) => g.genre_name);
-
-        const copies = await BookCopy.find({ book_id }).lean();
-        const totalCopies = copies.length;
-
-        const reservations = await Reservation.find({
-        book_id,
-        return_date: { $in: [null, undefined] },
-        }).lean();
-
-        const borrowedCopyIds = new Set(reservations.map((r) => r.copy_id));
-        const borrowedCount = borrowedCopyIds.size;
-
-        const availableCopies = Math.max(totalCopies - borrowedCount, 0);
-
-        res.json({
-        ...book,
-        authorName: author ? author.author_name : "Unknown author",
-        genres: genreNames,
-        totalCopies,
-        availableCopies,
-        });
+        const enriched = await enrichBook(book);
+        res.json(enriched);
     } catch (err) {
         console.error(err);
         res.status(500).json({ message: "Server error" });
     }
 });
 
-// PATCH /books/:book_id/bookmark
+// PATCH BOOKMARK
 router.patch("/:book_id/bookmark", async (req, res) => {
     try {
         const { book_id } = req.params;
 
         const book = await Book.findOne({ book_id });
-        if (!book) {
-            return res.status(404).json({ message: "Book not found" });
-        }
+        if (!book) return res.status(404).json({ message: "Book not found" });
 
         book.bookmark = !book.bookmark;
         await book.save();
@@ -373,6 +275,5 @@ router.patch("/:book_id/bookmark", async (req, res) => {
         res.status(500).json({ message: "Server error" });
     }
 });
-
 
 export default router;

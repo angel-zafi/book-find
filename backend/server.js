@@ -4,6 +4,9 @@ import cors from "cors";
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 
+import path from "path";
+import { fileURLToPath } from "url";
+
 // import routes
 import usersRouter from "./routes/users.js";
 import reservationsRouter from "./routes/reservations.js";
@@ -65,7 +68,12 @@ app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
 });
 
+// upload images
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
+// allow access to uploaded files
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 // Define swagger options
 const swaggerOptions = {

@@ -48,6 +48,8 @@ const bookSchema = new mongoose.Schema(
                 trim: true,
             },
         },
+
+        cover_url: { type: String, default: "" },
     },
     { timestamps: true }
 );
