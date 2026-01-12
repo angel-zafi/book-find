@@ -3,6 +3,21 @@
     background: var(--bg);
 }
 
+.homepageToolsRow{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    max-width: 980px;
+    margin: 12px auto 24px;
+    padding: 0 18px;
+}
+
+.homepageSearchWrap{
+    flex: 1;
+    min-width: 260px;
+}
+
 .homepageContent {
     width: min(1100px, calc(100% - 60px));
     margin: 0 auto;

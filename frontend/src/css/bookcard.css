@@ -64,5 +64,5 @@
 }
 
 .bookCard.noCopies .bookCardCopies {
-    background: #e0e0e0;
+    background: var(--pill);
 }

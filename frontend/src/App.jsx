@@ -16,6 +16,7 @@ import LoginPage from "./pages/LoginPage";
 
 import { AuthProvider } from "./auth/AuthContext";
 import ProfilePage from "./pages/ProfilePage";
+import AddBook from "./pages/AddBook";
 
 const App = () => {
   return (
@@ -33,6 +34,9 @@ const App = () => {
           <Route path = "/signup" element = {<SignUpPage />} />
           <Route path = "/login" element = {<LoginPage />} />
           <Route path = "/profile" element = {<ProfilePage />} />
+
+          { /* libruan */ }
+          <Route path = "/addBook" element = {<AddBook />} />
         </Routes>
       </AuthProvider>
     </>

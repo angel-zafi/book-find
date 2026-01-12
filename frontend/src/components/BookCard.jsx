@@ -1,5 +1,3 @@
-/* reusable book car */
-
 import React from "react";
 import { Link } from "react-router";
 import "../css/bookcard.css"

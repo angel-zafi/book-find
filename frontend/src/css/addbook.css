@@ -1,0 +1,135 @@
+.addBookBtn{
+  flex:0 0 auto;
+  padding:10px 45px;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--pill);
+  color:var(--text);
+  cursor:pointer;
+}
+
+.searchWrap{
+  flex:1;
+  min-width: 240px;
+}
+
+
+/* this is the add book page */
+
+.addBookPage{
+    position: relative;
+    min-height: calc(100vh - 80px);
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 40px 16px;
+    background: var(--bg);
+}
+
+.addBookCard{
+    position: relative;
+    width: 100%;
+    max-width: 560px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px 26px 30px;
+    box-shadow: var(--shadow);
+}
+
+.bookDetailsBackButton{
+    position: absolute;
+    top: 14px;
+    left: 14px;
+    font-size: 14px;
+    border: none;
+    background: none;
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.bookDetailsBackButton:hover{
+    color: var(--surface-2);
+}
+
+.addBookTitle{
+    margin: 0 0 18px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.addBookLabel{
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--text);
+    margin-bottom: 16px;
+}
+
+.addBookLabel input,
+.addBookLabel textarea{
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 14px;
+    outline: none;
+    resize: none;
+}
+
+.addBookLabel input::placeholder,
+.addBookLabel textarea::placeholder{
+    color: var(--placeholder);
+}
+
+.addBookLabel input:focus,
+.addBookLabel textarea:focus{
+    border-color: var(--placeholder);
+}
+
+.coverUpload{
+    position: relative;
+    height: 120px;
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+}
+
+.coverUpload input{
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.coverHint{
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.addBookSubmit{
+    margin-top: 10px;
+    width: 100%;
+    padding: 10px 0;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--pill);
+    color: var(--text);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.addBookSubmit:hover{
+    filter: brightness(0.98);
+}

@@ -1,4 +1,3 @@
-
 import React from "react";
 import "../css/searchbar.css"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -7,7 +6,7 @@ import { faFilter } from "@fortawesome/free-solid-svg-icons";
 
 function SearchBar({ value, onChange, onFilterClick }) {
     return (
-        <div className="searchBar">
+        <div className = "searchBar">
             <input
                 type = "text"
                 className = "searchBarInput"
@@ -16,10 +15,10 @@ function SearchBar({ value, onChange, onFilterClick }) {
                 onChange = {(e) => onChange(e.target.value)}
             />
             <button
-            className="searchDropdownButton"
-            type="button"
-            aria-label="Filter"
-            onClick={onFilterClick}
+            className = "searchDropdownButton"
+            type = "button"
+            aria-label = "Filter"
+            onClick = {onFilterClick}
             >
             <FontAwesomeIcon icon={faFilter} />
             </button>
