@@ -3,56 +3,6 @@ import Genre from "../models/Genre.js";
 
 const router = express.Router();
 
-/**
- * @swagger
- * tags:
- *   name: Genres
- */
-
-/**
- * @swagger
- * components:
- *   schemas:
- *     Genre:
- *       type: object
- *       required:
- *         - genre_id
- *         - genre_name
- *         - book_id
- *       properties:
- *         genre_id:
- *           type: string
- *           example: GN1001
- *         genre_name:
- *           type: string
- *           example: Novel
- *         book_id:
- *           type: string
- *           example: BK1001
- */
-
-
-//POST
-/**
- * @swagger
- * /genres:
- *   post:
- *     summary: Assign a genre to a book
- *     tags: [Genres]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/Genre'
- *     responses:
- *       201:
- *         description: Genre assigned to book
- *       400:
- *         description: Validation error
- *       409:
- *         description: Genre already assigned to this book
- */
 router.post("/", async (req, res) => {
   try {
     const { genre_id, genre_name, book_id } = req.body;
@@ -87,23 +37,6 @@ router.post("/", async (req, res) => {
 });
 
 
-// GET /genres
-/**
- * @swagger
- * /genres
- *   get:
- *     summary: Get all genres
- *     tags: [Genres]
- *     responses:
- *       200:
- *         description: List of genres
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Genre'
- */
 router.get("/", async (req, res) => {
   try {
     const genres = await Genre.find().sort({ genre_id: 1, book_id: 1 });

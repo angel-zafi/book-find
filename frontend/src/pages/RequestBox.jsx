@@ -11,8 +11,11 @@ import Header from "../components/Header";
 import MenuSidebar from "../components/MenuSideBar";
 import { useAuth } from "../auth/AuthContext";
 
+
+
 function RequestBoxPage() {
     const { currentUser } = useAuth(); 
+    const isLibrarian = currentUser?.role === "librarian";
 
     const [isMenuOpen, setIsMenuOpen] = useState(false);
 
@@ -63,22 +66,22 @@ function RequestBoxPage() {
         }
 
         try {
-        const res = await fetch("http://localhost:5050/requests", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-            book_name: trimmedTitle,
-            author_name: trimmedAuthor,
-            createdBy: currentUser.user_id, 
-            }),
-        });
+            const res = await fetch("http://localhost:5050/requests", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                book_name: trimmedTitle,
+                author_name: trimmedAuthor,
+                createdBy: currentUser.user_id, 
+                }),
+            });
 
-        const created = await res.json();
-        if (!res.ok) throw new Error(created.message || "Failed to create request");
+            const created = await res.json();
+            if (!res.ok) throw new Error(created.message || "Failed to create request");
 
-        setRequests((prev) => [created, ...prev]);
-        setTitleInput("");
-        setAuthorInput("");
+            setRequests((prev) => [created, ...prev]);
+            setTitleInput("");
+            setAuthorInput("");
         } catch (err) {
             console.error(err);
             alert(err.message || "Error creating request");
@@ -105,16 +108,34 @@ function RequestBoxPage() {
         }
     };
 
-    const toggleCompletedLocalOnly = (request_id) => {
-        setRequests((prev) =>
-        prev.map((r) =>
-            r.request_id === request_id ? { ...r, completed: !r.completed } : r
-        )
-        );
+    const setRequestCompleted = async (request_id, completed) => {
+        if (!currentUser) return;
+
+        try {
+            const res = await fetch(`http://localhost:5050/requests/${request_id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                completed,
+                userId: currentUser.user_id,
+                role: currentUser.role,
+            }),
+            });
+
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "Failed to update request");
+
+            setRequests((prev) =>
+            prev.map((r) => (r.request_id === request_id ? data : r))
+            );
+        } catch (err) {
+            console.error(err);
+            alert(err.message || "Error updating request");
+        }
     };
 
     return (
-        <div className="requestBoxPage">
+        <div className = "requestBoxPage">
             {/* top */}
             <Header
             primary = "BookEasy"
@@ -179,36 +200,58 @@ function RequestBoxPage() {
                             "requestCard" + (req.completed ? " requestCard--fulfilled" : "")
                         }
                         >
+
+                        {(isLibrarian || req.completed) && (
+                            <button
+                                type = "button"
+                                className = {`requestStatusTick ${
+                                req.completed ? "isComplete" : "isIncomplete"
+                                } ${isLibrarian ? "isClickable" : ""}`}
+                                onClick = {
+                                isLibrarian
+                                    ? () => setRequestCompleted(req.request_id, !req.completed)
+                                    : undefined
+                                }
+                                disabled = {!isLibrarian}
+                                aria-label = {req.completed ? "Completed" : "Not completed"}
+                                title  ={
+                                isLibrarian
+                                    ? req.completed
+                                    ? "Mark incomplete"
+                                    : "Mark complete"
+                                    : req.completed
+                                    ? "Completed"
+                                    : ""
+                                }
+                            >
+                                <FontAwesomeIcon icon={faCircleCheck} />
+                            </button>
+                        )}
+                        
                         <header className = "requestCardHeader">
                             <span className = "requestId">
                             Req - {String(index + 1).padStart(2, "0")}
                             </span>
 
-                            {currentUser && req.createdBy === currentUser.user_id && (
+                            <div className = "requestActions">
+                            {currentUser && (isLibrarian || req.createdBy === currentUser.user_id) && (
                                 <button
                                     type = "button"
                                     className = "requestDeleteIcon"
                                     onClick = {() => deleteRequest(req.request_id)}
                                     aria-label = "Delete request"
-                                    title = "Delete your request"
+                                    title = {isLibrarian ? "Delete request (librarian)" : "Delete your request"}
                                 >
-                                    <FontAwesomeIcon icon = {faTrash} />
+                                    <FontAwesomeIcon icon={faTrash} />
                                 </button>
                             )}
+                            </div>
                         </header>
 
                         <div className = "requestCardBody">
                             <h3 className = "requestTitle">{req.book_name}</h3>
                             <p className = "requestAuthor">{req.author_name}</p>
                         </div>
-
-                        {req.completed && (
-                            <div className = "requestStatus">
-                                <span className = "tickIcon" aria-label = "Fulfilled">
-                                <FontAwesomeIcon icon={faCircleCheck} />
-                                </span>
-                            </div>
-                        )}
                         </article>
                     ))}
                 </div>

@@ -105,7 +105,7 @@ function BookDetails() {
                 return;
             }
 
-            alert("Book deleted!");
+            alert("Book deleted !");
             navigate("/");
         } catch (err) {
             console.error(err);

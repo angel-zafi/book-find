@@ -133,11 +133,35 @@
 
 .requestCardHeader {
     display: flex;
+    align-content: center;
     justify-content: center;
     padding: 10px 12px 8px;
     border-bottom: 1px solid var(--border);
     background: var(--surface);
 }
+
+.requestCardHeader .requestActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.requestDeleteIcon,
+.requestCompleteIcon {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 6px;
+    border-radius: 10px;
+}
+
+.requestDeleteIcon:hover,
+.requestCompleteIcon:hover {
+    color: var(--text);
+    background: var(--surface-2);
+}
+
 
 .requestId {
     font-weight: 900;
@@ -169,23 +193,45 @@
     color: var(--muted);
 }
 
-.requestStatus {
+.requestStatusTick {
     position: absolute;
-    right: 10px;
     top: 10px;
-}
-
-.tickIcon {
-    width: 34px;
-    height: 34px;
-    border-radius: 999px;
-    background: #38a325;
-    color: var(--bg);
+    right: 10px;
+    border: none;
+    background: transparent;
+    padding: 6px;
+    border-radius: 10px;
     display: grid;
     place-items: center;
-    font-size: 18px;
+    font-size: 16px;
     line-height: 1;
-    box-shadow: var(--shadow);
+}
+
+.requestStatusTick.isIncomplete {
+    color: var(--muted);
+    opacity: 0.75;
+}
+
+.requestStatusTick.isComplete {
+    color: #2faa1a;
+    opacity: 1;
+}
+
+.requestStatusTick.isClickable {
+    cursor: pointer;
+}
+
+.requestStatusTick.isClickable:hover {
+    background: var(--surface-2);
+    opacity: 1;
+}
+
+.requestStatusTick:disabled {
+    cursor: default;
+}
+
+.requestCard--fulfilled {
+    opacity: 0.92;
 }
 
 .requestCard--fulfilled {

@@ -4,58 +4,6 @@ import Request from "../models/Request.js";
 
 const router = express.Router();
 
-/**
- * @swagger
- * tags:
- *   name: Requests
- */
-
-/**
- * @swagger
- * components:
- *   schemas:
- *     Request:
- *       type: object
- *       required:
- *         - request_id
- *         - book_name
- *         - author_name
- *       properties:
- *         request_id:
- *           type: string
- *           example: RQ0001
- *         book_name:
- *           type: string
- *           example: White Nights
- *         author_name:
- *           type: string
- *           example: Fyodor Dostoevsky
- *         completed:
- *           type: boolean
- *           example: false
- */
-
-// POST
-/**
- * @swagger
- * /requests:
- *   post:
- *     summary: Create a book request
- *     tags: [Requests]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/Request'
- *     responses:
- *       201:
- *         description: Request created
- *       400:
- *         description: Validation error
- *       409:
- *         description: Duplicate request_id
- */
 // POST /requests
 router.post("/", async (req, res) => {
     try {
@@ -81,24 +29,6 @@ router.post("/", async (req, res) => {
     }
 });
 
-
-// GET /requests
-/**
- * @swagger
- * /authors:
- *   get:
- *     summary: Get all Requests
- *     tags: [Requests]
- *     responses:
- *       200:
- *         description: List of requests
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/Requests'
- */
 router.get("/", async (req, res) => {
     try {
         const requests = await Request.find().sort({ request_id: 1 });
@@ -107,10 +37,9 @@ router.get("/", async (req, res) => {
         console.error(err);
         res.status(500).json({ message: "Server error" });
     }
-    });
+});
 
-    // GET /requests/:request_id
-    router.get("/:request_id", async (req, res) => {
+router.get("/:request_id", async (req, res) => {
     try {
         const reqItem = await Request.findOne({ request_id: req.params.request_id });
         if (!reqItem) return res.status(404).json({ message: "Request not found" });
@@ -126,20 +55,48 @@ router.get("/", async (req, res) => {
 router.delete("/:request_id", async (req, res) => {
     try {
         const { request_id } = req.params;
-        const { userId } = req.body; // sent from frontend
+        const { userId, role } = req.body;
 
         const request = await Request.findOne({ request_id });
         if (!request) {
             return res.status(404).json({ message: "Request not found" });
         }
 
-        if (request.createdBy !== userId) {
-            return res.status(403).json({ message: "Not allowed to delete this request" });
-        }
+        const isOwner = request.createdBy === userId;
+        const isLibrarian = role === "librarian";
 
+        if (!isOwner && !isLibrarian) {
+            return res.status(403).json({ message: "Not allowed" });
+        }
+        
         await request.deleteOne();
         res.json({ message: "Request deleted" });
     } catch (err) {
+        res.status(500).json({ message: "Server error" });
+    }
+});
+
+router.patch("/:request_id", async (req, res) => {
+    try {
+        const { request_id } = req.params;
+        const { completed, userId, role } = req.body;
+
+        // simple guard: only librarian can toggle completed
+        if (role !== "librarian") {
+        return res.status(403).json({ message: "Only librarians can update status" });
+        }
+
+        const updated = await Request.findOneAndUpdate(
+        { request_id },
+        { $set: { completed: !!completed } },
+        { new: true }
+        );
+
+        if (!updated) return res.status(404).json({ message: "Request not found" });
+
+        res.json(updated);
+    } catch (err) {
+        console.error(err);
         res.status(500).json({ message: "Server error" });
     }
 });
