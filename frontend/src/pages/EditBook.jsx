@@ -97,42 +97,42 @@ function EditBook() {
         setError("");
 
         if (!isLibrarian) {
-        setError("Only librarians can edit books.");
-        return;
+            setError("Only librarians can edit books.");
+            return;
         }
 
         const msg = validate();
         if (msg) {
-        setError(msg);
-        return;
+            setError(msg);
+            return;
         }
 
         try {
-        const res = await fetch(`http://localhost:5050/books/${bookId}`, {
-            method: "PUT",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-            // only editable fields
-            author_id: authorId,
-            title,
-            description,
-            language,
-            cover_url: coverUrl,
-            location: {
-                level: Number(level),
-                shelf: String(shelf).trim(),
-            },
-            }),
-        });
+            const res = await fetch(`http://localhost:5050/books/${bookId}`, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    // only editable fields
+                    author_id: authorId,
+                    title,
+                    description,
+                    language,
+                    cover_url: coverUrl,
+                    location: {
+                        level: Number(level),
+                        shelf: String(shelf).trim(),
+                    },
+                }),
+            });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Update failed");
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "Update failed");
 
-        alert("Book updated!");
-        navigate(`/books/${bookId}`); // adjust if your details route differs
+            alert("Book updated!");
+            navigate(`/books/${bookId}`); // adjust if your details route differs
         } catch (e) {
-        console.error(e);
-        setError(e.message || "Backend not responding :(");
+            console.error(e);
+            setError(e.message || "Backend not responding :(");
         }
     }
 

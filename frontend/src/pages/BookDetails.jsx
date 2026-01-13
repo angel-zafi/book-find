@@ -78,6 +78,42 @@ function BookDetails() {
         ? "No copies in library"
         : `${book.availableCopies} of ${book.totalCopies} copies available`;
 
+
+
+    async function handleDelete() {
+        const ok = window.confirm(
+            "Are you sure you want to delete this book ?\nThis cannot be undone !!"
+        );
+        if (!ok) return;
+
+        try {
+            const res = await fetch(
+                `http://localhost:5050/books/${bookId}`,
+                { method: "DELETE" }
+            );
+
+            const text = await res.text();
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch {
+                data = { message: text };
+            }
+
+            if (!res.ok) {
+                alert(data.message || "Delete failed");
+                return;
+            }
+
+            alert("Book deleted!");
+            navigate("/");
+        } catch (err) {
+            console.error(err);
+            alert("Backend not responding :(");
+        }
+    }
+
+
     return (
         <div className = "bookDetailsPage">
             {/* top */}
@@ -163,7 +199,7 @@ function BookDetails() {
                             <button
                             type = "button"
                             className = "bookDetailsDeleteButton"
-                            onClick = {() => deleteBookHandler(book.book_id)}
+                            onClick = {handleDelete}
                             >
                             Delete
                             </button>

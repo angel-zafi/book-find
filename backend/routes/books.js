@@ -285,28 +285,50 @@ router.put("/:bookId", async (req, res) => {
         if (cover_url !== undefined) update.cover_url = cover_url;
 
         if (location !== undefined) {
-        if (location.level !== undefined) update["location.level"] = location.level;
-        if (location.shelf !== undefined) update["location.shelf"] = location.shelf;
+            if (location.level !== undefined) update["location.level"] = location.level;
+            if (location.shelf !== undefined) update["location.shelf"] = location.shelf;
         }
 
         const updated = await Book.findOneAndUpdate(
-        { book_id: bookId },
-        { $set: update },
-        { new: true, runValidators: true }
+            { book_id: bookId },
+            { $set: update },
+            { new: true, runValidators: true }
         );
 
         if (!updated) {
-        return res.status(404).json({ message: "Book not found" });
+            return res.status(404).json({ message: "Book not found" });
         }
 
         return res.json({ message: "Book updated", book: updated });
     } catch (err) {
-        return res.status(400).json({
-        message: err.message || "Failed to update book",
+            return res.status(400).json({
+            message: err.message || "Failed to update book",
         });
     }
 });
 
+
+// DELETE /books/:book_id
+router.delete("/:book_id", async (req, res) => {
+    try {
+        const { book_id } = req.params;
+        const deleted = await Book.findOneAndDelete({ book_id });
+
+        if (!deleted) {
+            return res.status(404).json({ message: "Book not found" });
+        }
+
+        return res.json({
+            message: "Book deleted successfully",
+            book_id,
+        });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({
+            message: "Failed to delete book",
+        });
+    }
+});
 
 // PATCH BOOKMARK
 router.patch("/:book_id/bookmark", async (req, res) => {
