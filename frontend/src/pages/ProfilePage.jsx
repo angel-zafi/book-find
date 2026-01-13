@@ -50,49 +50,56 @@ function ProfilePage() {
     currentUser?.email || "Email_address@gmail.com";
 
   return (
-    <div className="profilePage">
+    <div className = "profilePage">
       <Header
-        primary="BookEasy"
-        secondary="Request Box"
-        emphasize="primary"
-        onMenuClick={() => setIsMenuOpen(true)}
+        primary = "BookEasy"
+        secondary = "Request Box"
+        emphasize = "primary"
+        onMenuClick = {() => setIsMenuOpen(true)}
       />
 
       <MenuSidebar
-        isOpen={isMenuOpen}
-        onClose={() => setIsMenuOpen(false)}
+        isOpen = {isMenuOpen}
+        onClose = {() => setIsMenuOpen(false)}
       />
 
-      <main className="profileContent">
-        <section className="profileCard">
-          <div className="profileInfo">
-            <div className="profileLine profileName">{username}</div>
-            <div className="profileLine profileEmail">{email}</div>
+      <main className = "profileContent">
+        <section className = "profileCard">
 
-            <div className="profileSpacer" />
+        {currentUser?.role && (
+          <span className = {`profileRoleBadge ${currentUser.role}`}>
+            {currentUser.role}
+          </span>
+        )}
 
-            <div className="profileLine profileCreated">
+          <div className = "profileInfo">
+            <div className = "profileLine profileName">{username}</div>
+            <div className = "profileLine profileEmail">{email}</div>
+
+            <div className = "profileSpacer" />
+
+            <div className = "profileLine profileCreated">
               Created At : {createdAtText}
             </div>
           </div>
 
-          <div className="profileDivider" />
+          <div className = "profileDivider" />
 
           {currentUser ? (
-            <button className="profileLogoutBtn" onClick={handleLogout}>
+            <button className = "profileLogoutBtn" onClick = {handleLogout}>
               Log Out
             </button>
           ) : (
             <button
-              className="profileLogoutBtn"
-              onClick={() => navigate("/login")}
+              className = "profileLogoutBtn"
+              onClick = {() => navigate("/login")}
             >
               Log In
             </button>
           )}
           
           {!currentUser && (
-            <div className="profileHint">
+            <div className = "profileHint">
               You’re not signed in yet !
             </div>
           )}

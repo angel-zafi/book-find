@@ -1,9 +1,7 @@
-/* Profile page layout - matches your clean boxed look */
-
 .profilePage {
   min-height: 100vh;
-  background: var(--bg, #ffffff);
-  color: var(--text, #2b2b2b);
+  background: var(--bg);
+  color: var(--text)
 }
 
 .profileContent {
@@ -14,17 +12,28 @@
   padding: 56px 18px 48px;
 }
 
-/* the big centered rectangle */
 .profileCard {
+  position: relative;
   width: min(760px, 92vw);
   min-height: 300px;
-  border: 1px solid var(--border, #cfc5c5);
-  background: var(--surface, #ffffff);
+  border: 1px solid var(--border);
+  background: var(--surface);
   padding: 46px 64px 38px;
   box-sizing: border-box;
 }
 
-/* text block (left aligned) */
+.profileRoleBadge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  color: var(--muted)
+}
+
 .profileInfo {
   display: flex;
   flex-direction: column;
@@ -32,7 +41,7 @@
 }
 
 .profileLine {
-  font-size: 16px;
+  font-size: 18px;
   line-height: 1.4;
 }
 
@@ -52,23 +61,21 @@
   font-weight: 700;
 }
 
-/* horizontal divider */
 .profileDivider {
   margin: 30px 0 22px;
   height: 1px;
-  background: var(--text, #2b2b2b);
+  background: var(--text);
   opacity: 0.9;
 }
 
-/* logout button centered */
 .profileLogoutBtn {
   display: block;
   margin: 0 auto;
   background: transparent;
   border: 0;
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--text, #2b2b2b);
+  color: var(--subtext);
   cursor: pointer;
   padding: 10px 12px;
   transition: transform 120ms ease, opacity 120ms ease;
@@ -91,7 +98,10 @@
   opacity: 0.65;
 }
 
-/* responsive: mimic the roomy padding but not overflow */
+
+
+
+
 @media (max-width: 600px) {
   .profileCard {
     padding: 34px 22px 28px;

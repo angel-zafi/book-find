@@ -53,9 +53,16 @@ function MenuSidebar({ isOpen, onClose }) {
                 className = {`menuSidebar ${closing ? "closing" : ""}`}
                 onClick = {(e) => e.stopPropagation()}
             >
-                <button className = "menuSidebarClose" onClick = {startClose}>
-                    ✕
-                </button>
+                <div className = "menuSidebarHeader">
+                    <div className = "menuSidebarUserMeta">
+                        <span className = "menuSidebarUserRole">
+                            {currentUser?.role ?? "guest"}
+                        </span>
+                    </div>
+                    <button className = "menuSidebarClose" onClick = {startClose}>
+                        ✕
+                    </button>
+                </div>
 
                 <nav className = "menuSidebarNav">
                     <button onClick = {() => goTo("/profile")}> Profile </button>

@@ -260,8 +260,8 @@ router.get("/:book_id", async (req, res) => {
 
 
 
-// PUT /books/:bookId
-router.put("/books/:bookId", async (req, res) => {
+// PUT /:bookId
+router.put("/:bookId", async (req, res) => {
     try {
         const { bookId } = req.params;
 

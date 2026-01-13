@@ -53,7 +53,7 @@
 }
 
 .formRow label {
-    font-size: 12px;
+    font-size: 15px;
     color: var(--muted);
     font-weight: 700;
 }
@@ -85,7 +85,7 @@
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--pill);
-    color: var(--text);
+    color: var(--subtext);
     font-weight: 800;
     cursor: pointer;
     transition: transform 120ms ease, filter 120ms ease;
@@ -142,7 +142,7 @@
 .requestId {
     font-weight: 900;
     letter-spacing: 0.35px;
-    color: var(--text);
+    color: var(--subtext);
     font-size: 15px;
 }
 
@@ -156,7 +156,7 @@
 
 .requestTitle {
     margin: 0;
-    font-size: 16px;
+    font-size: 17px;
     font-weight: 900;
     color: var(--text);
     line-height: 1.15;
@@ -164,7 +164,7 @@
 
 .requestAuthor {
     margin: 0;
-    font-size: 14px;
+    font-size: 16px;
     font-weight: 700;
     color: var(--muted);
 }

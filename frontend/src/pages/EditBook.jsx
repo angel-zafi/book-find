@@ -108,7 +108,7 @@ function EditBook() {
         }
 
         try {
-        const res = await fetch(`${API_BASE}/books/${bookId}`, {
+        const res = await fetch(`http://localhost:5050/books/${bookId}`, {
             method: "PUT",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
