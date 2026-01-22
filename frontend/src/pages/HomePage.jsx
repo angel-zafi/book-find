@@ -1,5 +1,8 @@
 
 import React, { useMemo, useState, useEffect } from "react";
+import { useAuth } from "../auth/AuthContext";
+import { trackEvent } from "../utils/trackEvent";
+
 import "../css/homepage.css"
 
 // componetns
@@ -24,9 +27,12 @@ function getRangeFromTitle(title) {
 
 
 function HomePage() {
+  const { currentUser } = useAuth();
+
   const [searchText, setSearchText] = useState("");
   const [genreOptions, setGenreOptions] = useState([]);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+
   const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [filters, setFilters] = useState({
     showHasCopies: true,
@@ -34,6 +40,10 @@ function HomePage() {
     bookmarkedOnly: false,
     genres: [],
   });
+
+  const [recommended, setRecommended] = useState([]);
+  const [recLoading, setRecLoading] = useState(false);
+  const [recErr, setRecErr] = useState("");
 
   const [booksForHomepage, setBooksForHomepage] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -81,6 +91,53 @@ function HomePage() {
     return () => { alive = false; };
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+
+    async function loadRecommendations() {
+      try {
+        setRecLoading(true);
+        setRecErr("");
+
+        const userId = currentUser?.user_id || currentUser?._id;
+        const sessionId = localStorage.getItem("session_id");
+
+        const qs = userId ? `user_id=${userId}` : `session_id=${sessionId}`;
+        const res = await fetch(`http://localhost:5050/recommendations?${qs}`);
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || data.message || "Failed to load recommendations");
+
+        if (alive) setRecommended(data.recommendations || []);
+      } catch (e) {
+        if (alive) setRecErr(e.message || "Failed to load recommendations");
+      } finally {
+        if (alive) setRecLoading(false);
+      }
+    }
+
+    loadRecommendations();
+    return () => { alive = false; };
+  }, [currentUser]);
+
+  useEffect(() => {
+    const q = searchText.trim();
+    if (!q) return;
+
+    const t = setTimeout(() => {
+      trackEvent("SEARCH", { query: q }, currentUser);
+    }, 600);
+
+    return () => clearTimeout(t);
+  }, [searchText]);
+
+  useEffect(() => {
+    if (!filters.genres || filters.genres.length === 0) return;
+
+    const last = filters.genres[filters.genres.length - 1];
+    trackEvent("CLICK_GENRE", { genre: last }, currentUser);
+  }, [filters.genres]);
+
   const filteredBooks = useMemo(() => {
     return booksForHomepage.filter((book) => {
       const q = searchText.toLowerCase();
@@ -88,7 +145,7 @@ function HomePage() {
       const matchesSearch =
         !q ||
         book.title.toLowerCase().includes(q) ||
-        book.author_id.toLowerCase().includes(q);
+        (book.author_id || "").toLowerCase().includes(q);
 
       const matchesBookmark =
         !filters.bookmarkedOnly || book.bookmark === true;
@@ -176,6 +233,24 @@ function HomePage() {
             </section>
           );
         })}
+
+        {(recLoading || recErr || recommended.length > 0) && (
+          <section className = "homepageSection">
+            <h2 className = "homepageSectionTitle">Recommended for you</h2>
+
+            {recLoading && <p style = {{ color: "var(--muted)" }}>Loading recommendations...</p>}
+            {recErr && <p style = {{ color: "var(--muted)" }}>{recErr}</p>}
+
+            {!recLoading && !recErr && recommended.length > 0 && (
+              <div className = "homepageBooksRow">
+                {recommended.map((book) => (
+                  <BookCard key = {book.book_id} book = {book} />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
       </main>
     </div>
   );

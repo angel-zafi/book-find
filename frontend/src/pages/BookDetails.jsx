@@ -1,6 +1,7 @@
-import React, { useMemo, useState, useEffect } from "react";
+import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
+import { trackEvent } from "../utils/trackEvent";
 
 // css stuff
 import "../css/bookdetail.css"
@@ -15,16 +16,57 @@ import MenuSidebar from "../components/MenuSideBar";
 
 
 function BookDetails() {
-    const { bookId } = useParams(); // get from the url
+    const { bookId } = useParams();
     const navigate = useNavigate();
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
 
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [book, setBook] = useState(null);
     const [loading, setLoading] = useState(true);
 
-    const { currentUser } = useAuth?.() ?? {};
+    const { currentUser } = useAuth();
     const isLibrarian = currentUser?.role === "librarian";
 
+
+    useEffect(() => {
+        let alive = true;
+
+        async function loadBook() {
+        try {
+            const res = await fetch(`http://localhost:5050/books/${bookId}`);
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "Failed to load book");
+            if (alive) setBook(data);
+        } catch (err) {
+            console.error(err);
+        } finally {
+            if (alive) setLoading(false);
+        }
+        }
+
+        loadBook();
+        return () => { alive = false; };
+    }, [bookId]);
+
+    useEffect(() => {
+        if (!book) return;
+
+        trackEvent(
+        "VIEW_BOOK",
+        {
+            book_id: book.book_id,
+            author_id: book.author_id,
+            language: book.language,
+            genres: book.genres || [],
+            title: book.title,
+        },
+        currentUser
+        );
+    }, [book?.book_id]);
+
+    if (loading) return <div>Loading book...</div>;
+    if (!book) return <div>Book not found</div>;
+
+    
     const toggleBookmark = async () => {
         if (!book) return;
 
@@ -32,10 +74,22 @@ function BookDetails() {
 
         setBook((prev) => ({ ...prev, bookmark: !prev.bookmark }));
 
+        trackEvent(
+            "BOOKMARK_BOOK",
+            {
+                book_id: book.book_id,
+                author_id: book.author_id,
+                language: book.language,
+                genres: book.genres || [],
+                nextBookmarkState: !prevBookmark
+            },
+            currentUser
+        );
+
         try {
             const res = await fetch(
-            `http://localhost:5050/books/${book.book_id}/bookmark`,
-            { method: "PATCH" }
+                `http://localhost:5050/books/${book.book_id}/bookmark`,
+                { method: "PATCH" }
             );
 
             const data = await res.json();
@@ -48,37 +102,10 @@ function BookDetails() {
             setBook((prev) => ({ ...prev, bookmark: prevBookmark }));
         }
     };
-
-
-    useEffect(() => {
-        async function loadBook() {
-            try {
-            const res = await fetch(
-                `http://localhost:5050/books/${bookId}`
-            );
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.message || "Failed to load book");
-            setBook(data);
-            } catch (err) {
-                console.error(err);
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        loadBook();
-    }, [bookId]);
-
-    if (loading) return <div>Loading book...</div>;
-    if (!book) return <div>Book not found</div>;
-
-
     const copiesText =
     book.totalCopies === 0
         ? "No copies in library"
         : `${book.availableCopies} of ${book.totalCopies} copies available`;
-
-
 
     async function handleDelete() {
         const ok = window.confirm(
@@ -180,8 +207,8 @@ function BookDetails() {
                     <div className = "bookDetailsCopiesPill">{copiesText}</div>
 
                     <button
-                    className="bookDetailsReserveButton"
-                    onClick={() => navigate(`/reservationForm/${book.book_id}`)}
+                    className = "bookDetailsReserveButton"
+                    onClick = {() => navigate(`/reservationForm/${book.book_id}`)}
                     >
                     Make A <br /> Reservation
                     </button>
@@ -206,14 +233,12 @@ function BookDetails() {
                         </div>
                     )}
 
-                    {book.genres.length > 0 && (
-                    <div className = "bookDetailsGenres">
-                        {book.genres.map((g) => (
-                        <span key = {g} className = "bookDetailsGenreChip">
-                            {g}
-                        </span>
-                        ))}
-                    </div>
+                    {(book.genres?.length ?? 0) > 0 && (
+                        <div className="bookDetailsGenres">
+                            {book.genres.map((g) => (
+                            <span key={g} className="bookDetailsGenreChip">{g}</span>
+                            ))}
+                        </div>
                     )}
                 </section>
             </main>
