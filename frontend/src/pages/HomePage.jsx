@@ -144,8 +144,9 @@ function HomePage() {
 
       const matchesSearch =
         !q ||
-        book.title.toLowerCase().includes(q) ||
-        (book.author_id || "").toLowerCase().includes(q);
+        book.title?.toLowerCase().includes(q) ||
+        book.authorName?.toLowerCase().includes(q) ||
+        book.author_id?.toLowerCase().includes(q);
 
       const matchesBookmark =
         !filters.bookmarkedOnly || book.bookmark === true;
@@ -234,22 +235,26 @@ function HomePage() {
           );
         })}
 
-        {(recLoading || recErr || recommended.length > 0) && (
-          <section className = "homepageSection">
-            <h2 className = "homepageSectionTitle">Recommended for you</h2>
+        <section className = "homepageSection">
+          <h2 className = "homepageSectionTitle">Recommended for you</h2>
 
-            {recLoading && <p style = {{ color: "var(--muted)" }}>Loading recommendations...</p>}
-            {recErr && <p style = {{ color: "var(--muted)" }}>{recErr}</p>}
+          {recLoading && <p style = {{ color: "var(--muted)" }}>Loading recommendations...</p>}
+          {recErr && <p style = {{ color: "var(--muted)" }}>{recErr}</p>}
 
-            {!recLoading && !recErr && recommended.length > 0 && (
+          {!recLoading && !recErr && recommended.length === 0 && (
+              <p style = {{ color: "var(--muted)" }}>
+                  No recommendations yet — try searching or bookmarking a few books!
+              </p>
+          )}
+
+          {!recLoading && !recErr && recommended.length > 0 && (
               <div className = "homepageBooksRow">
-                {recommended.map((book) => (
-                  <BookCard key = {book.book_id} book = {book} />
-                ))}
+                  {recommended.map((book) => (
+                      <BookCard key = {book.book_id} book = {book} />
+                  ))}
               </div>
-            )}
-          </section>
-        )}
+          )}
+      </section>
 
       </main>
     </div>
