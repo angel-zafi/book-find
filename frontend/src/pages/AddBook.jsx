@@ -34,8 +34,9 @@ function AddBook() {
     const [floor, setFloor] = useState("");
     const [shelf, setShelf] = useState("");
     const [cover, setCover] = useState(null);
+    const [coverPreview, setCoverPreview] = useState("");
 
-    // genres (pill-only)
+    // genres
     const [genreOptions, setGenreOptions] = useState([]);
     const [selectedGenres, setSelectedGenres] = useState([]);
     const [genreInput, setGenreInput] = useState("");
@@ -46,22 +47,22 @@ function AddBook() {
         let alive = true;
 
         async function loadGenres() {
-        try {
-            const res = await fetch(`${API_BASE}/genres/unique`);
-            const data = await res.json();
+            try {
+                const res = await fetch(`${API_BASE}/genres/unique`);
+                const data = await res.json();
 
-            if (!res.ok) throw new Error(data.message || "Failed to load genres");
+                if (!res.ok) throw new Error(data.message || "Failed to load genres");
 
-            const cleaned = (Array.isArray(data) ? data : [])
-            .map((g) => normalizeGenre(g))
-            .filter(Boolean);
+                const cleaned = (Array.isArray(data) ? data : [])
+                .map((g) => normalizeGenre(g))
+                .filter(Boolean);
 
-            const uniqueSorted = [...new Set(cleaned)].sort();
+                const uniqueSorted = [...new Set(cleaned)].sort();
 
-            if (alive) setGenreOptions(uniqueSorted);
-        } catch (e) {
-            console.error(e);
-        }
+                if (alive) setGenreOptions(uniqueSorted);
+            } catch (e) {
+                console.error(e);
+            }
         }
 
         loadGenres();
@@ -86,6 +87,27 @@ function AddBook() {
         setSelectedGenres((prev) => (prev.includes(g) ? prev : [...prev, g]));
         setGenreInput("");
     }
+
+    function onCoverChange(e) {
+        const file = e.target.files?.[0] ?? null;
+
+        setCover(file);
+
+        if (file) {
+            const url = URL.createObjectURL(file);
+            setCoverPreview(url);
+        } else {
+            setCoverPreview("");
+        }
+    }
+
+    useEffect(() => {
+        return () => {
+            if (coverPreview) {
+                URL.revokeObjectURL(coverPreview);
+            }
+        };
+    }, [coverPreview]);
 
     const preview = useMemo(() => {
         return {
@@ -195,7 +217,17 @@ function AddBook() {
             <div className = "editBookShell">
             {/* LEFT */}
             <section className = "editBookPreviewPane">
-                <div className = "editBookCover" />
+                <div className = "editBookCover">
+                {coverPreview ? (
+                    <img
+                        src = {coverPreview}
+                        alt = "Selected cover preview"
+                        className = "editBookCoverImg"
+                    />
+                ) : (
+                    <div className = "editBookCoverPlaceholder" />
+                )}
+            </div>
 
                 <div className = "editBookMeta">
                 <h2 className = "editBookTitle">{preview.title}</h2>
@@ -217,13 +249,6 @@ function AddBook() {
                 <div className = "editBookMiniCopyBox">
                 <h4 style = {{ color: "var(--muted)" }}>{preview.copiesText}</h4>
                 </div>
-
-                {preview.coverName && (
-                <div className = "editBookMiniBox">
-                    <h4>Cover File</h4>
-                    <p style = {{ color: "var(--muted)" }}>{preview.coverName}</p>
-                </div>
-                )}
             </section>
 
             {/* RIGHT */}
@@ -361,7 +386,7 @@ function AddBook() {
                         <input
                         type = "file"
                         accept = "image/*"
-                        onChange = {(e) => setCover(e.target.files?.[0] ?? null)}
+                        onChange = {onCoverChange}
                         />
                         <span className = "coverHint">
                         {cover ? cover.name : "Click to upload image"}
