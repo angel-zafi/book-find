@@ -28,54 +28,67 @@ function EditBook() {
     const [authorId, setAuthorId] = useState("");
     const [description, setDescription] = useState("");
     const [language, setLanguage] = useState("English");
-    const [coverUrl, setCoverUrl] = useState("");
     const [level, setLevel] = useState("");
     const [shelf, setShelf] = useState("");
 
+    // cover upload
+    const [newCover, setNewCover] = useState(null);
+    const [newCoverPreview, setNewCoverPreview] = useState("");
+
     const preview = useMemo(() => {
+        const fallbackCover = book?.cover_url || "";
+        const cover_url = newCoverPreview || fallbackCover;
+
         return {
         title: title || book?.title || "",
         authorName: book?.authorName || "(author)",
         description: description || book?.description || "",
-        cover_url: coverUrl || book?.cover_url || "",
+        cover_url,
         location: {
             level: level !== "" ? Number(level) : book?.location?.level,
             shelf: shelf || book?.location?.shelf,
         },
         };
-    }, [title, description, coverUrl, level, shelf, book]);
+    }, [title, description, newCoverPreview, level, shelf, book]);
 
     useEffect(() => {
+        let alive = true;
+
         async function loadBook() {
-        try {
-            setLoading(true);
-            setError("");
+            try {
+                setLoading(true);
+                setError("");
 
-            const res = await fetch(`${API_BASE}/books/${bookId}`);
-            const data = await res.json();
+                const res = await fetch(`${API_BASE}/books/${bookId}`);
+                const data = await res.json();
 
-            if (!res.ok) throw new Error(data.message || "Failed to load book");
+                if (!res.ok) throw new Error(data.message || "Failed to load book");
 
-            setBook(data);
+                if (!alive) return;
 
-            // prefill form (match your schema)
-            setTitle(data.title ?? "");
-            setAuthorId(data.author_id ?? "");
-            setDescription(data.description ?? "");
-            setLanguage(data.language ?? "English");
-            setCoverUrl(data.cover_url ?? "");
-            setLevel(data.location?.level ?? "");
-            setShelf(data.location?.shelf ?? "");
-        } catch (e) {
-            console.error(e);
-            setBook(null);
-            setError(e.message || "Book not found");
-        } finally {
-            setLoading(false);
-        }
+                setBook(data);
+
+                // prefill form
+                setTitle(data.title ?? "");
+                setAuthorId(data.author_id ?? "");
+                setDescription(data.description ?? "");
+                setLanguage(data.language ?? "English");
+                setLevel(data.location?.level ?? "");
+                setShelf(data.location?.shelf ?? "");
+            } catch (e) {
+                console.error(e);
+                if (!alive) return;
+                setBook(null);
+                setError(e.message || "Book not found");
+            } finally {
+                if (alive) setLoading(false);
+            }
         }
 
         if (bookId) loadBook();
+        return () => {
+            alive = false;
+        };
     }, [bookId]);
 
     function validate() {
@@ -90,6 +103,25 @@ function EditBook() {
         if (!String(shelf).trim()) return "Shelf is required.";
 
         return "";
+    }
+
+    function onCoverChange(e) {
+        const file = e.target.files?.[0] || null;
+        setNewCover(file);
+
+        if (file) {
+            const url = URL.createObjectURL(file);
+            setNewCoverPreview(url);
+        } else {
+            setNewCoverPreview("");
+        }
+    }
+
+    function resolveCoverSrc(cover_url) {
+        if (!cover_url) return "";
+        if (cover_url.startsWith("blob:")) return cover_url;
+        if (cover_url.startsWith("/uploads/")) return `${API_BASE}${cover_url}`;
+        return cover_url;
     }
 
     async function handleSave(e) {
@@ -108,91 +140,39 @@ function EditBook() {
         }
 
         try {
-            const res = await fetch(`http://localhost:5050/books/${bookId}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    // only editable fields
-                    author_id: authorId,
-                    title,
-                    description,
-                    language,
-                    cover_url: coverUrl,
-                    location: {
-                        level: Number(level),
-                        shelf: String(shelf).trim(),
-                    },
-                }),
-            });
+        const fd = new FormData();
+        fd.append("author_id", authorId);
+        fd.append("title", title);
+        fd.append("description", description);
+        fd.append("language", language);
+        fd.append(
+            "location",
+            JSON.stringify({
+            level: Number(level),
+            shelf: String(shelf).trim(),
+            })
+        );
+        if (newCover) fd.append("cover", newCover);
 
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.message || "Update failed");
+        const res = await fetch(`${API_BASE}/books/${bookId}`, {
+            method: "PUT",
+            body: fd,
+        });
 
-            alert("Book updated!");
-            navigate(`/books/${bookId}`); // adjust if your details route differs
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Update failed");
+
+        alert("Book updated!");
+        navigate("/");
         } catch (e) {
             console.error(e);
             setError(e.message || "Backend not responding :(");
         }
     }
 
-    if (!isLibrarian) {
-        return (
-        <div className = "editBookPage">
-            <Header
-            primary = "BookEasy"
-            secondary = "Edit Book"
-            emphasize = "primary"
-            onMenuClick = {() => setIsMenuOpen(true)}
-            />
-            <MenuSidebar isOpen = {isMenuOpen} onClose = {() => setIsMenuOpen(false)} />
-            <main className = "editBookContent">
-            <button
-                className = "editBookBackButton"
-                onClick = {() => navigate(-1)}
-                aria-label = "Back"
-            >
-                <FontAwesomeIcon icon={faBackward} />
-            </button>
-            <p style = {{ color: "var(--muted)" }}>
-                You don’t have permission to edit books !
-            </p>
-            </main>
-        </div>
-        );
-    }
-
-    if (loading) {
-        return (
-            <div className = "editBookPage">
-                <Header
-                primary = "BookEasy"
-                secondary = "Edit Book"
-                emphasize = "primary"
-                onMenuClick = {() => setIsMenuOpen(true)}
-                />
-                <MenuSidebar isOpen = {isMenuOpen} onClose = {() => setIsMenuOpen(false)} />
-                <main className = "editBookContent">
-                <p style = {{ color: "var(--muted)" }}> Loading book ..</p>
-                </main>
-            </div>
-        );
-    }
-
-    if (!book) {
-        return (
-            <div className = "editBookPage">
-                <Header
-                primary = "BookEasy"
-                secondary = "Request Box"
-                emphasize = "primary"
-                onMenuClick = {() => setIsMenuOpen(true)}
-                />
-
-                <MenuSidebar
-                isOpen = {isMenuOpen}
-                onClose = {() => setIsMenuOpen(false)}
-                />
+    function renderBody() {
+        if (!isLibrarian) {
+            return (
                 <main className = "editBookContent">
                 <button
                     className = "editBookBackButton"
@@ -201,26 +181,37 @@ function EditBook() {
                 >
                     <FontAwesomeIcon icon={faBackward} />
                 </button>
-                <p style = {{ color: "var(--muted)" }}>{error || "Book not found?"}</p>
+                <p style = {{ color: "var(--muted)" }}>
+                    You don’t have permission to edit books !
+                </p>
                 </main>
-            </div>
+            );
+        }
+
+        if (loading) {
+        return (
+            <main className="editBookContent">
+            <p style = {{ color: "var(--muted)" }}>Loading book ..</p>
+            </main>
         );
-    }
+        }
 
-    return (
-        <div className = "editBookPage">
-        <Header
-        primary = "BookEasy"
-        secondary = "Request Box"
-        emphasize = "primary"
-        onMenuClick = {() => setIsMenuOpen(true)}
-        />
+        if (!book) {
+        return (
+            <main className = "editBookContent">
+            <button
+                className = "editBookBackButton"
+                onClick = {() => navigate(-1)}
+                aria-label = "Back"
+            >
+                <FontAwesomeIcon icon={faBackward} />
+            </button>
+            <p style ={{ color: "var(--muted)" }}>{error || "Book not found?"}</p>
+            </main>
+        );
+        }
 
-        <MenuSidebar
-        isOpen = {isMenuOpen}
-        onClose = {() => setIsMenuOpen(false)}
-        />
-
+        return (
         <main className = "editBookContent">
             <button
             className = "editBookBackButton"
@@ -233,11 +224,22 @@ function EditBook() {
             <div className = "editBookShell">
             {/* LEFT */}
             <section className = "editBookPreviewPane">
-                <div className = "editBookCover" />
+                <div className = "editBookCover">
+                {preview.cover_url ? (
+                    <img
+                    src = {resolveCoverSrc(preview.cover_url)}
+                    alt = {preview.title}
+                    className = "editBookCoverImg"
+                    />
+                ) : (
+                    <div className = "editBookCoverPlaceholder" />
+                )}
+                </div>
+
                 <div className = "editBookMeta">
-                <h2 className = "editBookTitle"> {preview.title} </h2>
-                <h3 className = "editBookAuthor"> {preview.authorName}</h3>
-                <p className = "editBookDesc"> {preview.description} </p>
+                <h2 className = "editBookTitle">{preview.title}</h2>
+                <h3 className = "editBookAuthor">{preview.authorName}</h3>
+                <p className = "editBookDesc">{preview.description}</p>
                 </div>
 
                 <div className = "editBookMiniBox">
@@ -247,7 +249,7 @@ function EditBook() {
                     Level {preview.location.level} · Shelf {preview.location.shelf}
                     </p>
                 ) : (
-                    <p style = {{ color: "var(--muted)" }}> Location unavailable </p>
+                    <p style={{ color: "var(--muted)" }}>Location unavailable</p>
                 )}
                 </div>
             </section>
@@ -256,13 +258,13 @@ function EditBook() {
             <section className = "editBookFormPane">
                 <div className = "editBookCard">
                 <div className = "editBookCardHeader">
-                    <h2 className = "editBookCardTitle"> Edit Book Details </h2>
+                    <h2 className = "editBookCardTitle">Edit Book Details</h2>
                     <p className = "editBookCardSubtitle">
                     Update the fields below and save your changes.
                     </p>
                 </div>
 
-                <form className = "editBookForm" onSubmit = {handleSave}>
+                <form className = "editBookForm" onSubmit={handleSave}>
                     <label className = "editBookLabel">
                     Title
                     <input
@@ -289,7 +291,7 @@ function EditBook() {
                         value = {description}
                         onChange = {(e) => setDescription(e.target.value)}
                         className = "editBookTextarea"
-                        rows = {5}
+                        rows={5}
                         placeholder = "Write a short description…"
                     />
                     </label>
@@ -306,18 +308,22 @@ function EditBook() {
                     </label>
 
                     <label className = "editBookLabel">
-                        Cover URL
+                        Cover Photo
+                        <div className = "coverUpload">
                         <input
-                        value = {coverUrl}
-                        onChange = {(e) => setCoverUrl(e.target.value)}
-                        className = "editBookInput"
-                        placeholder = "https://..."
+                            type = "file"
+                            accept = "image/*"
+                            onChange = {onCoverChange}
                         />
+                        <span className = "coverHint">
+                            {newCover ? newCover.name : "Click to upload image"}
+                        </span>
+                        </div>
                     </label>
                     </div>
 
                     <div className = "editBookLocationBox">
-                    <p className = "editBookLocationTitle"> Location </p>
+                    <p className = "editBookLocationTitle">Location</p>
 
                     <div className = "editBookRow2">
                         <label className = "editBookLabel">
@@ -363,6 +369,21 @@ function EditBook() {
             </section>
             </div>
         </main>
+        );
+    }
+
+    return (
+        <div className = "editBookPage">
+        <Header
+            primary = "BookEasy"
+            secondary = "Edit Book"
+            emphasize = "primary"
+            onMenuClick = {() => setIsMenuOpen(true)}
+        />
+
+        <MenuSidebar isOpen = {isMenuOpen} onClose={() => setIsMenuOpen(false)} />
+
+        {renderBody()}
         </div>
     );
 }

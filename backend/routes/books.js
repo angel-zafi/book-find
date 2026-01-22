@@ -261,49 +261,49 @@ router.get("/:book_id", async (req, res) => {
 
 
 // PUT /:bookId
-router.put("/:bookId", async (req, res) => {
+router.put("/:book_id", upload.single("cover"), async (req, res) => {
     try {
-        const { bookId } = req.params;
+        const { book_id } = req.params;
 
-        const {
-        author_id,
-        title,
-        description,
-        language,
-        bookmark,
-        cover_url,
-        location,
-        } = req.body;
+        // location may come as JSON string
+        const parsedLocation =
+        typeof req.body.location === "string"
+            ? JSON.parse(req.body.location)
+            : req.body.location;
 
-        const update = {};
+        const updates = {
+        author_id: req.body.author_id?.trim(),
+        title: req.body.title?.trim(),
+        description: req.body.description,
+        language: req.body.language?.trim(),
+        location: parsedLocation
+            ? {
+                level: Number(parsedLocation.level),
+                shelf: String(parsedLocation.shelf).trim(),
+            }
+            : undefined,
+        };
 
-        if (author_id !== undefined) update.author_id = author_id;
-        if (title !== undefined) update.title = title;
-        if (description !== undefined) update.description = description;
-        if (language !== undefined) update.language = language;
-        if (bookmark !== undefined) update.bookmark = bookmark;
-        if (cover_url !== undefined) update.cover_url = cover_url;
+        // remove undefined keys
+        Object.keys(updates).forEach((k) => updates[k] === undefined && delete updates[k]);
 
-        if (location !== undefined) {
-            if (location.level !== undefined) update["location.level"] = location.level;
-            if (location.shelf !== undefined) update["location.shelf"] = location.shelf;
+        // if new cover uploaded, replace cover_url
+        if (req.file) {
+        updates.cover_url = `/uploads/${req.file.filename}`;
         }
 
         const updated = await Book.findOneAndUpdate(
-            { book_id: bookId },
-            { $set: update },
-            { new: true, runValidators: true }
+        { book_id },
+        { $set: updates },
+        { new: true }
         );
 
-        if (!updated) {
-            return res.status(404).json({ message: "Book not found" });
-        }
+        if (!updated) return res.status(404).json({ message: "Book not found" });
 
-        return res.json({ message: "Book updated", book: updated });
+        res.json(updated);
     } catch (err) {
-            return res.status(400).json({
-            message: err.message || "Failed to update book",
-        });
+        console.error(err);
+        res.status(500).json({ message: err.message || "Server error" });
     }
 });
 
