@@ -81,7 +81,7 @@ router.post("/", async (req, res) => {
             name: name.trim(),
             email: email.toLowerCase().trim(),
             passwordHash,
-            role: "user",
+            role: "librarian",
         });
 
         // Save the new USER to the database

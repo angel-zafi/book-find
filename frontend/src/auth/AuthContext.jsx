@@ -33,10 +33,6 @@ export function AuthProvider({ children }) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.message || "Signup failed");
 
-    // depending on your backend response, adjust:
-    // if backend returns savedUser directly:
-    // setCurrentUser(data);
-    // if backend returns { user: ... }:
     const user = data.user ?? data;
 
     setCurrentUser(user);
@@ -65,7 +61,7 @@ export function AuthProvider({ children }) {
 
   const value = { currentUser, signup, login, logout };
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value = {value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
