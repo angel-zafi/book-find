@@ -231,17 +231,6 @@ router.get("/homepage", async (req, res) => {
     }
 });
 
-// GET /books
-router.get("/", async (req, res) => {
-    try {
-        const books = await Book.find().sort({ book_id: 1 });
-        res.json(books);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Server error" });
-    }
-});
-
 // GET /books/:book_id
 router.get("/:book_id", async (req, res) => {
     try {
@@ -271,6 +260,7 @@ router.put("/:book_id", upload.single("cover"), async (req, res) => {
             ? JSON.parse(req.body.location)
             : req.body.location;
 
+        // build updates
         const updates = {
         author_id: req.body.author_id?.trim(),
         title: req.body.title?.trim(),
@@ -287,7 +277,7 @@ router.put("/:book_id", upload.single("cover"), async (req, res) => {
         // remove undefined keys
         Object.keys(updates).forEach((k) => updates[k] === undefined && delete updates[k]);
 
-        // if new cover uploaded, replace cover_url
+        // new cover
         if (req.file) {
         updates.cover_url = `/uploads/${req.file.filename}`;
         }
@@ -296,14 +286,52 @@ router.put("/:book_id", upload.single("cover"), async (req, res) => {
         { book_id },
         { $set: updates },
         { new: true }
-        );
+        ).lean();
 
         if (!updated) return res.status(404).json({ message: "Book not found" });
 
-        res.json(updated);
+        const { genres } = req.body;
+        let genreList = [];
+
+        if (typeof genres === "string" && genres.trim()) {
+        const trimmed = genres.trim();
+
+        if (trimmed.startsWith("[")) {
+            genreList = JSON.parse(trimmed)
+            .map((g) => String(g).trim())
+            .filter(Boolean);
+        } else {
+            genreList = trimmed
+            .split(",")
+            .map((g) => g.trim())
+            .filter(Boolean);
+        }
+        }
+
+        // dedupe genres
+        genreList = [...new Set(genreList)];
+
+        await Genre.deleteMany({ book_id });
+
+        if (genreList.length) {
+        const now = Date.now();
+        const genreDocs = genreList.map((genre_name, idx) => ({
+            genre_id: `GN${now}${idx}`,
+            genre_name,
+            book_id,
+        }));
+
+        await Genre.insertMany(genreDocs, { ordered: false });
+        }
+
+        // return enriched-ish response (include genres so frontend can prefill)
+        return res.json({
+        ...updated,
+        genres: genreList,
+        });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ message: err.message || "Server error" });
+        return res.status(500).json({ message: err.message || "Server error" });
     }
 });
 

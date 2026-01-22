@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useAuth } from "../auth/AuthContext";
 
@@ -9,6 +9,15 @@ import "../css/editBook.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faBackward } from "@fortawesome/free-solid-svg-icons";
 
+const API_BASE = "http://localhost:5050";
+
+function normalizeGenre(raw) {
+  return String(raw)
+    .trim()
+    .replace(/\s+/g, " ")
+    .replace(/^./, (c) => c.toUpperCase());
+}
+
 function AddBook() {
     const navigate = useNavigate();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -16,21 +25,72 @@ function AddBook() {
     const { currentUser } = useAuth();
     const isLibrarian = currentUser?.role === "librarian";
 
+    // form fields
     const [title, setTitle] = useState("");
     const [author, setAuthor] = useState("");
     const [summary, setSummary] = useState("");
-    const [genres, setGenres] = useState("");
+
     const [copiesCount, setCopiesCount] = useState(1);
     const [floor, setFloor] = useState("");
     const [shelf, setShelf] = useState("");
     const [cover, setCover] = useState(null);
 
+    // genres (pill-only)
+    const [genreOptions, setGenreOptions] = useState([]);
+    const [selectedGenres, setSelectedGenres] = useState([]);
+    const [genreInput, setGenreInput] = useState("");
+
     const [error, setError] = useState("");
+
+    useEffect(() => {
+        let alive = true;
+
+        async function loadGenres() {
+        try {
+            const res = await fetch(`${API_BASE}/genres/unique`);
+            const data = await res.json();
+
+            if (!res.ok) throw new Error(data.message || "Failed to load genres");
+
+            const cleaned = (Array.isArray(data) ? data : [])
+            .map((g) => normalizeGenre(g))
+            .filter(Boolean);
+
+            const uniqueSorted = [...new Set(cleaned)].sort();
+
+            if (alive) setGenreOptions(uniqueSorted);
+        } catch (e) {
+            console.error(e);
+        }
+        }
+
+        loadGenres();
+
+        return () => {
+        alive = false;
+        };
+    }, []);
+
+    function toggleGenre(g) {
+        setSelectedGenres((prev) => {
+        const has = prev.includes(g);
+        return has ? prev.filter((x) => x !== g) : [...prev, g];
+        });
+    }
+
+    function addGenreFromInput() {
+        const g = normalizeGenre(genreInput);
+        if (!g) return;
+
+        setGenreOptions((prev) => (prev.includes(g) ? prev : [...prev, g].sort()));
+        setSelectedGenres((prev) => (prev.includes(g) ? prev : [...prev, g]));
+        setGenreInput("");
+    }
 
     const preview = useMemo(() => {
         return {
         title: title || "Untitled Book",
-        authorName: author || "(author)",
+        authorName: author || "Author",
         description: summary || "Your short summary will appear here !",
         copiesText: copiesCount ? `${copiesCount} copies` : "Copies unknown",
         location: {
@@ -38,55 +98,63 @@ function AddBook() {
             shelf: shelf || "",
         },
         coverName: cover?.name || "",
-        genresText: genres?.trim() ? genres.trim() : "",
+        genresList: selectedGenres,
         };
-    }, [title, author, summary, copiesCount, floor, shelf, cover, genres]);
+    }, [title, author, summary, copiesCount, floor, shelf, cover, selectedGenres]);
 
     async function handleSubmit(e) {
         e.preventDefault();
         setError("");
 
         if (!isLibrarian) {
-            setError("Only librarians can add books.");
-            return;
+        setError("Only librarians can add books.");
+        return;
         }
 
         if (!title.trim() || !author.trim() || !summary.trim()) {
-            setError("Please fill in Title, Author, and Short Summary !");
-            return;
-        }
-        if (!floor || !shelf.trim()) {
-            setError("Please fill in Location (Floor and Shelf) !");
-            return;
+        setError("Please fill in Title, Author, and Short Summary !");
+        return;
         }
 
-        const fd = new FormData();
+        if (!floor || !String(shelf).trim()) {
+        setError("Please fill in Location (Floor and Shelf) !");
+        return;
+        }
 
         const newId = `BK${Date.now()}`;
+
+        const fd = new FormData();
         fd.append("book_id", newId);
-        fd.append("title", title);
-        fd.append("description", summary);
-        fd.append("author_name", author);
+        fd.append("title", title.trim());
+        fd.append("description", summary.trim());
+        fd.append("author_name", author.trim());
         fd.append("copies_count", String(copiesCount));
         fd.append("language", "English");
+
         fd.append(
             "location",
             JSON.stringify({
                 level: Number(floor),
-                shelf: shelf.trim(),
+                shelf: String(shelf).trim(),
             })
         );
 
-        if (genres.trim()) fd.append("genres", genres);
-        if (cover) fd.append("cover", cover);
+        if (selectedGenres.length > 0) {
+            fd.append("genres", JSON.stringify(selectedGenres));
+        }
+
+        if (cover) {
+            fd.append("cover", cover);
+        }
 
         try {
-        const res = await fetch("http://localhost:5050/books", {
+        const res = await fetch(`${API_BASE}/books`, {
             method: "POST",
             body: fd,
         });
 
         const data = await res.json();
+
         if (!res.ok) {
             setError(data.message || "Failed to add book");
             return;
@@ -109,9 +177,9 @@ function AddBook() {
             onMenuClick = {() => setIsMenuOpen(true)}
         />
 
-        <MenuSidebar 
-        isOpen = {isMenuOpen} 
-        onClose={() => setIsMenuOpen(false)} 
+        <MenuSidebar
+            isOpen = {isMenuOpen}
+            onClose = {() => setIsMenuOpen(false)}
         />
 
         <main className = "editBookContent">
@@ -119,8 +187,9 @@ function AddBook() {
             className = "editBookBackButton"
             onClick = {() => navigate(-1)}
             aria-label = "Back"
+            type = "button"
             >
-            <FontAwesomeIcon icon={faBackward} />
+            <FontAwesomeIcon icon = {faBackward} />
             </button>
 
             <div className = "editBookShell">
@@ -129,36 +198,29 @@ function AddBook() {
                 <div className = "editBookCover" />
 
                 <div className = "editBookMeta">
-                <h2 className = "editBookTitle"> {preview.title} </h2>
-                <h3 className = "editBookAuthor"> {preview.authorName} </h3>
-                <p className = "editBookDesc"> {preview.description} </p>
+                <h2 className = "editBookTitle">{preview.title}</h2>
+                <h3 className = "editBookAuthor">{preview.authorName}</h3>
+                <p className = "editBookDesc">{preview.description}</p>
                 </div>
 
                 <div className = "editBookMiniBox">
-                <h4> Location </h4>
+                <h4>Location</h4>
                 {preview.location.level && preview.location.shelf ? (
                     <p style = {{ color: "var(--muted)" }}>
                     Level {preview.location.level} · Shelf {preview.location.shelf}
                     </p>
                 ) : (
-                    <p style = {{ color: "var(--muted)" }}> Location unavailable </p>
+                    <p style = {{ color: "var(--muted)" }}>Location unavailable</p>
                 )}
                 </div>
 
                 <div className = "editBookMiniCopyBox">
-                <h4 style = {{ color: "var(--muted)" }}> {preview.copiesText} </h4>
+                <h4 style = {{ color: "var(--muted)" }}>{preview.copiesText}</h4>
                 </div>
-
-                {preview.genresText && (
-                <div className = "editBookMiniBox">
-                    <h4> Genres </h4>
-                    <p style = {{ color: "var(--muted)" }}>{preview.genresText}</p>
-                </div>
-                )}
 
                 {preview.coverName && (
                 <div className = "editBookMiniBox">
-                    <h4> Cover File </h4>
+                    <h4>Cover File</h4>
                     <p style = {{ color: "var(--muted)" }}>{preview.coverName}</p>
                 </div>
                 )}
@@ -166,9 +228,9 @@ function AddBook() {
 
             {/* RIGHT */}
             <section className = "editBookFormPane">
-                <div className  = "editBookCard">
-                <div className =  "editBookCardHeader">
-                    <h2 className = "editBookCardTitle"> Add New Book </h2>
+                <div className = "editBookCard">
+                <div className = "editBookCardHeader">
+                    <h2 className = "editBookCardTitle">Add New Book</h2>
                     <p className = "editBookCardSubtitle">
                     Fill in the details and then click Add Book !
                     </p>
@@ -208,16 +270,46 @@ function AddBook() {
                     />
                     </label>
 
-                    <label className = "editBookLabel">
-                    Genres (optional)
+                    {/* Genres (pill-only) */}
+                    <div className = "editBookLabel">
+                    <p style = {{ margin: 0 }}>Genres (optional)</p>
+
+                    {genreOptions.length > 0 && (
+                        <div className = "genrePillWrap" style = {{ marginTop: 8 }}>
+                        {genreOptions.map((g) => {
+                            const active = selectedGenres.includes(g);
+
+                            return (
+                            <button
+                                key = {g}
+                                type = "button"
+                                className = {`genrePill ${active ? "active" : ""}`}
+                                onClick = {() => toggleGenre(g)}
+                                aria-pressed = {active}
+                                title = {active ? "Remove genre" : "Add genre"}
+                            >
+                                {g}
+                            </button>
+                            );
+                        })}
+                        </div>
+                    )}
+
                     <input
                         className = "editBookInput"
                         type = "text"
-                        value = {genres}
-                        onChange = {(e) => setGenres(e.target.value)}
-                        placeholder = "e.g. Crime, Fiction"
+                        value = {genreInput}
+                        onChange = {(e) => setGenreInput(e.target.value)}
+                        placeholder = "Add a new genre and press Enter"
+                        onKeyDown = {(e) => {
+                        if (e.key === "Enter") {
+                            e.preventDefault();
+                            addGenreFromInput();
+                        }
+                        }}
+                        style = {{ marginTop: 10 }}
                     />
-                    </label>
+                    </div>
 
                     <label className = "editBookLabel">
                     Number of Copies
@@ -233,7 +325,7 @@ function AddBook() {
                     </label>
 
                     <div className = "editBookLocationBox">
-                    <p className = "editBookLocationTitle"> Location </p>
+                    <p className = "editBookLocationTitle">Location</p>
 
                     <div className = "editBookRow2">
                         <label className = "editBookLabel">
@@ -302,3 +394,4 @@ function AddBook() {
 }
 
 export default AddBook;
+

@@ -204,6 +204,51 @@
     text-transform: uppercase;
 }
 
+.genrePillWrap {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.genrePill {
+    border: 1px solid var(--border);
+    background: var(--pill);
+    padding: 6px 12px;
+    border-radius: 999px;
+    cursor: pointer;
+    color: var(--text);
+}
+
+.genrePill.active {
+    background: var(--text);
+    color: var(--bg);
+}
+
+.selectedGenres {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.genreChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+}
+
+.removeGenre {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 16px;
+    line-height: 1;
+}
+
 .coverUpload {
     position: relative;
     height: 120px;
