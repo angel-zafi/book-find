@@ -187,6 +187,15 @@ function ReservationForm() {
     const yearNow = new Date().getFullYear();
     const years = Array.from({ length: 4 }, (_, i) => yearNow + i);
 
+    function resolveCoverSrc(cover_url) {
+        if (!cover_url) return "";
+        if (cover_url.startsWith("blob:")) return cover_url;
+        if (cover_url.startsWith("/uploads/")) {
+            return `http://localhost:5050${cover_url}`;
+        }
+        return cover_url;
+    }
+
     return (
         <div className = "reservationPage">
             {/* top */}
@@ -216,7 +225,17 @@ function ReservationForm() {
                 <div className = "reservationShell">
                     {/* left */}
                     <section className = "reservationBookPane">
-                        <div className = "reservationBookCover" />
+                        <div className = "reservationBookCover">
+                            {book.cover_url ? (
+                                <img
+                                    src = {resolveCoverSrc(book.cover_url)}
+                                    alt = {book.title}
+                                    className = "reservationBookCoverImg"
+                                />
+                            ) : (
+                                <div className = "reservationBookCoverPlaceholder" />
+                            )}
+                        </div>
                         <div className = "reservationBookMeta">
                             <h2 className = "reservationBookTitle">{book.title}</h2>
                             <h3 className = "reservationBookAuthor">{book.authorName}</h3>

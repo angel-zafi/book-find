@@ -69,6 +69,7 @@ function ReservationsPage() {
                     ...r,
                     bookTitle: b?.title ?? r.book_id,
                     authorName: b?.authorName ?? "Unknown author",
+                    cover_url: b?.cover_url ?? "",
                 };
             });
 
@@ -213,6 +214,15 @@ function ReservationsPage() {
         }
     }
 
+    function resolveCoverSrc(cover_url) {
+        if (!cover_url) return "";
+        if (cover_url.startsWith("blob:")) return cover_url;
+        if (cover_url.startsWith("/uploads/")) {
+            return `http://localhost:5050${cover_url}`;
+        }
+        return cover_url;
+    }
+
     return (
         <div className = "reservationsPage">
             {/* top bar */}
@@ -251,7 +261,17 @@ function ReservationsPage() {
                     className = "reservationsCard"
                     >
                         <div className = "reservationsCardMain">
-                        <div className = "reservationsBookCover" />
+                        <div className = "reservationsBookCover">
+                            {res.cover_url ? (
+                                <img
+                                    src = {resolveCoverSrc(res.cover_url)}
+                                    alt = {res.bookTitle}
+                                    className = "reservationsBookCoverImg"
+                                />
+                            ) : (
+                                <div className = "reservationsBookCoverPlaceholder" />
+                            )}
+                        </div>
 
                         <div className = "reservationsText">
                             <h2 className = "reservationsBookTitle"> {res.bookTitle} </h2>
