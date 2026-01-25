@@ -185,7 +185,7 @@ function ReservationForm() {
     const days = Array.from({ length: 31 }, (_, i) => i + 1);
     const months = Array.from({ length: 12 }, (_, i) => i + 1);
     const yearNow = new Date().getFullYear();
-    const years = Array.from({ length: 4 }, (_, i) => yearNow + i);
+    const years = Array.from({ length: 2 }, (_, i) => yearNow + i);
 
     function resolveCoverSrc(cover_url) {
         if (!cover_url) return "";

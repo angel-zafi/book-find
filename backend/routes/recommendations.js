@@ -1,7 +1,10 @@
 import express from "express";
 import OpenAI from "openai";
+
 import Book from "../models/Book.js";
 import UserEvent from "../models/UserEvent.js";
+
+import { enrichBook } from "../utils/enrichBook.js";
 
 const router = express.Router();
 
@@ -9,6 +12,30 @@ function getOpenAIClient() {
     const key = process.env.OPENAI_API_KEY;
     if (!key) return null;
     return new OpenAI({ apiKey: key });
+}
+
+function buildSignals(events) {
+    const signals = {
+        viewed: [],
+        bookmarked: [],
+        reserved: [],
+        searches: [],
+    };
+
+    for (const e of events) {
+        const p = e.payload || {};
+
+        if (e.type === "VIEW_BOOK" && p.book_id) signals.viewed.push(p.book_id);
+        if (e.type === "BOOKMARK_BOOK" && p.book_id) signals.bookmarked.push(p.book_id);
+        if (e.type === "RESERVE_BOOK" && p.book_id) signals.reserved.push(p.book_id);
+
+        if (e.type === "SEARCH" && p.query) signals.searches.push(p.query);
+
+        // optional: treat genre clicks like search intent
+        if (e.type === "CLICK_GENRE" && p.genre) signals.searches.push(p.genre);
+    }
+
+    return signals;
 }
 
 router.get("/", async (req, res) => {
@@ -27,54 +54,51 @@ router.get("/", async (req, res) => {
         const match = user_id ? { user_id } : { session_id };
 
         // 1) recent events → signals
-        const events = await UserEvent.find(match).sort({ ts: -1 }).limit(50).lean();
+        const events = await UserEvent.find(match)
+            .sort({ ts: -1 })
+            .limit(50)
+            .lean();
 
-        const signals = { viewed: [], bookmarked: [], reserved: [], searches: [] };
-
-        for (const e of events) {
-        const p = e.payload || {};
-            if (e.type === "VIEW_BOOK" && p.book_id) signals.viewed.push(p.book_id);
-            if (e.type === "BOOKMARK_BOOK" && p.book_id) signals.bookmarked.push(p.book_id);
-            if (e.type === "RESERVE_BOOK" && p.book_id) signals.reserved.push(p.book_id);
-            if (e.type === "SEARCH" && p.query) signals.searches.push(p.query);
-        }
+        const signals = buildSignals(events);
 
         // 2) candidates (exclude seen)
-        const seen = new Set([...signals.viewed, ...signals.bookmarked, ...signals.reserved]);
+        const seen = new Set([
+            ...signals.viewed,
+            ...signals.bookmarked,
+            ...signals.reserved,
+        ]);
 
         const candidates = await Book.find({ book_id: { $nin: [...seen] } })
-        .sort({ createdAt: -1 })
-        .limit(60)
-        .lean();
+            .sort({ createdAt: -1 })
+            .limit(60)
+            .lean();
 
-        // fallback if no candidates
         if (candidates.length === 0) {
             return res.json({
                 strategy: "openai_ranker",
                 recommendations: [],
-                reasoning: "No candidate books available to recommend."
+                reasoning: "No candidate books available to recommend.",
             });
         }
 
-        // 3) strict JSON schema
-        const schema = {
-        name: "ranked_recommendations",
-        schema: {
-            type: "object",
-            additionalProperties: false,
-            properties: {
-            ranked_book_ids: {
-                type: "array",
-                items: { type: "string" },
-                minItems: 1,
-                maxItems: 12,
+        // 3) JSON schema
+        const jsonSchema = {
+            name: "ranked_recommendations",
+            strict: true,
+            schema: {
+                type: "object",
+                additionalProperties: false,
+                properties: {
+                    ranked_book_ids: {
+                        type: "array",
+                        items: { type: "string" },
+                        minItems: 1,
+                        maxItems: 12,
+                    },
+                    reasoning: { type: "string" },
+                },
+                required: ["ranked_book_ids", "reasoning"],
             },
-            reasoning: { type: "string" },
-            },
-            required: ["ranked_book_ids", "reasoning"],
-        },
-
-        strict: true,
         };
 
         const prompt = {
@@ -85,7 +109,6 @@ router.get("/", async (req, res) => {
                 description: b.description,
                 author_id: b.author_id,
                 language: b.language,
-                // include genres if your API returns them (nice boost)
                 genres: b.genres || [],
                 location: b.location,
             })),
@@ -101,28 +124,42 @@ router.get("/", async (req, res) => {
                 },
                 { role: "user", content: JSON.stringify(prompt) },
             ],
+            response_format: {
+                type: "json_schema",
+                json_schema: jsonSchema,
+            },
+        });
 
-            response_format: { type: "json_schema", json_schema: schema },
+        const raw = completion.choices?.[0]?.message?.content || "{}";
+
+        let parsed;
+        try {
+            parsed = JSON.parse(raw);
+        } catch {
+            return res.status(500).json({
+                error: "AI recommendations failed",
+                details: "OpenAI returned invalid JSON",
             });
-
-            const parsed = JSON.parse(completion.choices[0].message.content);
+        }
 
         // 4) fetch ranked books in order
-        const idOrder = parsed.ranked_book_ids || [];
+        const idOrder = Array.isArray(parsed.ranked_book_ids) ? parsed.ranked_book_ids : [];
+
         const books = await Book.find({ book_id: { $in: idOrder } }).lean();
         const byId = new Map(books.map((b) => [b.book_id, b]));
         const ordered = idOrder.map((id) => byId.get(id)).filter(Boolean);
 
-        res.json({
+        // 5) enrich so frontend BookCard always has authorName / copies
+        const enrichedOrdered = await Promise.all(ordered.map(enrichBook));
+
+        return res.json({
             strategy: "openai_ranker",
-            recommendations: ordered,
-            reasoning: parsed.reasoning,
+            recommendations: enrichedOrdered,
+            reasoning: parsed.reasoning || "",
         });
     } catch (err) {
         console.error(err);
-
-        // helpful error surface (without leaking secrets)
-        res.status(500).json({
+        return res.status(500).json({
             error: "AI recommendations failed",
             details: err?.message || String(err),
         });
@@ -130,4 +167,3 @@ router.get("/", async (req, res) => {
 });
 
 export default router;
-

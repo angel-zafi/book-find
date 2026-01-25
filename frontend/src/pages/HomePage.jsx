@@ -173,7 +173,6 @@ function HomePage() {
     });
   }, [booksForHomepage, searchText, filters]);
 
-
   // alphabetical range
   const grouped = filteredBooks.reduce((groups, book) => {
       const range = getRangeFromTitle(book.title);

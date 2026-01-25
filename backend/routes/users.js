@@ -4,48 +4,7 @@ const router = express.Router();
 
 // Import task model
 import User from "../models/User.js";
-/**
- * @swagger
- * tags:
- *   name: Users
- */
 
-// POST /users
-/**
- * @swagger
- * /users:
- *   post:
- *     summary: register a new user
- *     description: create a new user account
- *     tags: [Users]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - name
- *               - email
- *               - password
- *             properties:
- *               name:
- *                 type: string
- *                 example: John Doe
- *               email:
- *                 type: string
- *                 example: john_d0e@what.com
- *               password:
- *                 type: string
- *                 example: password123
- *     responses:
- *       201:
- *         description: User created successfully
- *       400:
- *         description: Missing fields
- *       409:
- *         description: Email already registered
- */
 router.post("/", async (req, res) => {
     try {
         // Get USER data from request body
@@ -101,39 +60,6 @@ router.post("/", async (req, res) => {
     }
 });
 
-
-// POST /users/login
-/**
- * @swagger
- * /users/login:
- *   post:
- *     summary: Login a user
- *     description: Authenticates a user using email and password
- *     tags: [Users]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - email
- *               - password
- *             properties:
- *               email:
- *                 type: string
- *                 example: john_d0e@what.com
- *               password:
- *                 type: string
- *                 example: password123
- *     responses:
- *       200:
- *         description: Login successful
- *       400:
- *         description: Missing fields
- *       401:
- *         description: Invalid credentials
- */
 router.post("/login", async (req, res) => {
     try {
         // Get login data from request body
@@ -185,36 +111,6 @@ router.post("/login", async (req, res) => {
     }
 });
 
-
-// GET ALL /users
-/**
- * @swagger
- * /users:
- *   get:
- *     summary: Retrieve all users
- *     description: Returns a list of all users
- *     tags: [Users]
- *     responses:
- *       200:
- *         description: A list of users
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   _id:
- *                     type: string
- *                   user_id:
- *                     type: string
- *                   name:
- *                     type: string
- *                   email:
- *                     type: string
- *                   role:
- *                     type: string
- */
 router.get("/", async (req, res) => {
     try {
         // Fetch all users from the database
@@ -228,28 +124,6 @@ router.get("/", async (req, res) => {
     }
 });
 
-
-// GET ID /users:id
-/**
- * @swagger
- * /users/{id}:
- *   get:
- *     summary: Retrieve a user by MongoDB _id
- *     description: Returns a single user document
- *     tags: [Users]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: MongoDB _id of the user
- *     responses:
- *       200:
- *         description: User found
- *       404:
- *         description: User not found
- */
 router.get("/:id", async (req, res) => {
     try {
         // Get user ID from req.params.id
@@ -271,40 +145,6 @@ router.get("/:id", async (req, res) => {
     }
 });
 
-
-// PUT /users/:id
-/**
- * @swagger
- * /users/{id}:
- *   put:
- *     summary: Update a user
- *     description: Updates a user's details by MongoDB _id
- *     tags: [Users]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               email:
- *                 type: string
- *               role:
- *                 type: string
- *     responses:
- *       200:
- *         description: User updated
- *       404:
- *         description: User not found
- */
 router.put("/:id", async (req, res) => {
     try {
         const userId = req.params.id;
@@ -328,27 +168,6 @@ router.put("/:id", async (req, res) => {
     }
 });
 
-
-// DELETE /users/:id
-/**
- * @swagger
- * /users/{id}:
- *   delete:
- *     summary: Delete a user
- *     description: Deletes a user by MongoDB _id
- *     tags: [Users]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       200:
- *         description: User deleted successfully
- *       404:
- *         description: User not found
- */
 router.delete("/:id", async (req, res) => {
     try {
         // Get user ID from request parameters
