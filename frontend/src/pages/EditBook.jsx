@@ -12,13 +12,6 @@ import { faBackward } from "@fortawesome/free-solid-svg-icons";
 
 const API_BASE = "http://localhost:5050";
 
-function normalizeGenre(raw) {
-    return raw
-        .trim()
-        .replace(/\s+/g, " ")
-        .replace(/^./, (c) => c.toUpperCase());
-}
-
 export default function EditBook() {
     const { bookId } = useParams();
     const navigate = useNavigate();
@@ -43,39 +36,11 @@ export default function EditBook() {
     // genres
     const [genreOptions, setGenreOptions] = useState([]);
     const [selectedGenres, setSelectedGenres] = useState([]);
-    const [genreInput, setGenreInput] = useState("");
 
     // cover
     const [newCover, setNewCover] = useState(null);
     const [newCoverPreview, setNewCoverPreview] = useState("");
 
-    // load genres
-    useEffect(() => {
-        let alive = true;
-
-        async function loadGenres() {
-            try {
-                const res = await fetch(`${API_BASE}/genres/unique`);
-                const data = await res.json();
-
-                if (!res.ok) {
-                    throw new Error(data.message || "Failed to load genres");
-                }
-
-                if (alive) {
-                    setGenreOptions(Array.isArray(data) ? data : []);
-                }
-            } catch (e) {
-                console.error(e);
-            }
-        }
-
-        loadGenres();
-
-        return () => {
-            alive = false;
-        };
-    }, []);
 
     // load book
     useEffect(() => {
@@ -96,25 +61,13 @@ export default function EditBook() {
                 if (!alive) return;
 
                 setBook(data);
-
                 setTitle(data.title ?? "");
                 setAuthorId(data.author_id ?? "");
                 setDescription(data.description ?? "");
                 setLanguage(data.language ?? "English");
                 setLevel(data.location?.level ?? "");
                 setShelf(data.location?.shelf ?? "");
-
-                setSelectedGenres(Array.isArray(data.genres) ? data.genres : []);
-                setGenreInput("");
-
-                if (Array.isArray(data.genres) && data.genres.length > 0) {
-                    setGenreOptions((prev) => {
-                        const merged = [
-                            ...new Set([...(prev || []), ...data.genres]),
-                        ];
-                        return merged.sort();
-                    });
-                }
+                
             } catch (e) {
                 console.error(e);
                 if (!alive) return;
@@ -137,27 +90,50 @@ export default function EditBook() {
         };
     }, [bookId]);
 
-    function toggleGenre(g) {
+
+    // load genres
+    useEffect(() => {
+        let alive = true;
+
+        async function loadGenres() {
+            try {
+                const res = await fetch(`${API_BASE}/genres`, {
+                    headers: { "x-role": "librarian" },
+                });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.message);
+
+                if (alive) setGenreOptions(Array.isArray(data) ? data : []);
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        loadGenres();
+        return () => { alive = false; };
+    }, []);
+
+    useEffect(() => {
+        if (!book || genreOptions.length === 0) return;
+
+        const nameToId = new Map(
+            genreOptions.map(g => [g.genre_name, g.genre_id])
+        );
+
+        setSelectedGenres(
+            (book.genres || [])
+            .map(name => nameToId.get(name))
+            .filter(Boolean)
+        );
+    }, [book, genreOptions]);
+
+
+    function toggleGenre(genre_id) {
         setSelectedGenres((prev) =>
-            prev.includes(g)
-                ? prev.filter((x) => x !== g)
-                : [...prev, g]
+            prev.includes(genre_id)
+                ? prev.filter((id) => id !== genre_id)
+                : [...prev, genre_id]
         );
-    }
-
-    function addGenreFromInput() {
-        const g = normalizeGenre(genreInput);
-        if (!g) return;
-
-        setSelectedGenres((prev) =>
-            prev.includes(g) ? prev : [...prev, g]
-        );
-
-        setGenreOptions((prev) =>
-            prev.includes(g) ? prev : [...prev, g].sort()
-        );
-
-        setGenreInput("");
     }
 
     function onCoverChange(e) {
@@ -240,12 +216,10 @@ export default function EditBook() {
 
         try {
             const fd = new FormData();
-
             fd.append("author_id", authorId.trim());
             fd.append("title", title.trim());
             fd.append("description", description.trim());
             fd.append("language", language.trim());
-            fd.append("genres", JSON.stringify(selectedGenres));
             fd.append(
                 "location",
                 JSON.stringify({
@@ -268,6 +242,17 @@ export default function EditBook() {
                 throw new Error(data.message || "Update failed");
             }
 
+            await fetch(`${API_BASE}/genres/by-book/${bookId}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-role": "librarian",
+                },
+                body: JSON.stringify({
+                    genre_ids: selectedGenres,
+                }),
+            });
+
             alert("Book updated!");
             navigate(`/books/${bookId}`);
         } catch (e) {
@@ -276,10 +261,10 @@ export default function EditBook() {
         }
     }
 
-    // ===== UI STATES =====
+    // UI for non-librarian
     if (!isLibrarian) {
         return (
-        <div className="editBookPage">
+        <div className = "editBookPage">
             <Header
             primary = "BookEasy"
             secondary = "Request Box"
@@ -351,7 +336,7 @@ export default function EditBook() {
         );
     }
 
-    // ===== MAIN EDIT UI =====
+    // main edit
     return (
         <div className="editBookPage">
         <Header
@@ -448,45 +433,28 @@ export default function EditBook() {
                     />
                     </label>
 
-                    {/* GENRES */}
                     <div className="editBookLabel">
-                    <p style={{ margin: 0 }}>Genres (optional)</p>
+                        <p style={{ margin: 0 }}>Genres (optional)</p>
 
-                    {genreOptions.length > 0 && (
-                        <div className="genrePillWrap" style={{ marginTop: 8 }}>
-                        {genreOptions.map((g) => {
-                            const active = selectedGenres.includes(g);
+                        {genreOptions.length > 0 && (
+                            <div className="genrePillWrap" style={{ marginTop: 8 }}>
+                            {genreOptions.map((g) => {
+                                const active = selectedGenres.includes(g.genre_id);
 
-                            return (
-                            <button
-                                key={g}
-                                type="button"
-                                className={`genrePill ${active ? "active" : ""}`}
-                                onClick={() => toggleGenre(g)}
-                                aria-pressed={active}
-                                title={active ? "Remove genre" : "Add genre"}
-                            >
-                                {g}
-                            </button>
-                            );
-                        })}
-                        </div>
-                    )}
-
-                    <input
-                        className="editBookInput"
-                        type="text"
-                        value={genreInput}
-                        onChange={(e) => setGenreInput(e.target.value)}
-                        placeholder="Add a new genre and press Enter"
-                        onKeyDown={(e) => {
-                            if (e.key === "Enter") {
-                                e.preventDefault();
-                                addGenreFromInput(); // this should also add to options + select it
-                            }
-                        }}
-                        style={{ marginTop: 10 }}
-                    />
+                                return (
+                                <button
+                                    key={g.genre_id}
+                                    type="button"
+                                    className={`genrePill ${active ? "active" : ""}`}
+                                    onClick={() => toggleGenre(g.genre_id)}
+                                    aria-pressed={active}
+                                >
+                                    {g.genre_name}
+                                </button>
+                                );
+                            })}
+                            </div>
+                        )}
                     </div>
 
                     <div className="editBookRow2">

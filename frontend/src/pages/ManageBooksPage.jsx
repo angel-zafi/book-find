@@ -51,24 +51,6 @@ function ManageBooksPage() {
     function isActive(path) {
         return location.pathname === path;
     }
-
-    async function handleDelete(book_id) {
-        try {
-            const res = await fetch(`http://localhost:5050/books/${book_id}`, {
-                method: "DELETE",
-                headers: {
-                    "x-role": "librarian",
-                },
-            });
-
-            if (!res.ok) throw new Error("Failed to delete");
-
-            setBooks((prev) => prev.filter((b) => b.book_id !== book_id));
-        } catch (err) {
-            console.error(err);
-        }
-    }
-
     return (
         <div className = "managePage">
         <Header
@@ -86,7 +68,7 @@ function ManageBooksPage() {
         <LibrarianSubNav />
 
         <main className = "manageContent">
-            <h1 className = "manageTitle"> Manage Books </h1>
+            <h1 className = "manageTitle"> All Books </h1>
 
             {loading && (
             <div className = "manageHint"> Loading books… </div>

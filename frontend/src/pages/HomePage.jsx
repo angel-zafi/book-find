@@ -31,7 +31,6 @@ function HomePage() {
   const { currentUser } = useAuth();
 
   const [searchText, setSearchText] = useState("");
-  const [genreOptions, setGenreOptions] = useState([]);
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
   const [isFilterOpen, setIsFilterOpen] = useState(false);
@@ -49,6 +48,17 @@ function HomePage() {
   const [booksForHomepage, setBooksForHomepage] = useState([]);
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState("");
+
+  const genreOptions = useMemo(() => {
+    const set = new Set();
+
+    booksForHomepage.forEach((b) => {
+      (b.genres || []).forEach((g) => set.add(g));
+    });
+
+    return [...set].sort();
+  }, [booksForHomepage]);
+
 
   // load homepage books
   useEffect(() => {
@@ -73,27 +83,6 @@ function HomePage() {
     }
 
     loadBooks();
-    return () => { alive = false; };
-  }, []);
-
-  // load genres
-  useEffect(() => {
-    let alive = true;
-
-    async function loadGenres() {
-      try {
-        const res = await fetch("http://localhost:5050/genres/unique");
-        const data = await res.json();
-
-        if (!res.ok) throw new Error(data.message || "Failed to load genres");
-
-        if (alive) setGenreOptions(Array.isArray(data) ? data : []);
-      } catch (e) {
-        console.error(e);
-      }
-    }
-
-    loadGenres();
     return () => { alive = false; };
   }, []);
 

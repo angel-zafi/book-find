@@ -6,7 +6,7 @@ import fs from "fs";
 // models
 import Book from "../models/Book.js";
 import Author from "../models/Author.js";
-import Genre from "../models/Genre.js";
+import Genre from "../models/BookGenre.js";
 import BookCopy from "../models/BookCopy.js";
 import Reservation from "../models/Reservation.js";
 

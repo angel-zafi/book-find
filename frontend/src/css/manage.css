@@ -49,6 +49,52 @@
     font-weight: 800;
 }
 
+.manageHeaderRow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.5rem;
+}
+
+.managePrimaryBtn {
+    padding: 8px 16px;
+    border-radius: var(--button-radius);
+
+    background: var(--pill);
+    color: var(--text);
+
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+
+    font-size: 14px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: filter 120ms ease, transform 120ms ease;
+}
+
+.managePrimaryBtn:hover {
+    filter: brightness(0.97);
+    transform: translateY(-1px);
+}
+
+.managePrimaryBtn:active {
+    transform: translateY(0);
+}
+
+.modalOverlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.35);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    padding: 24px;
+    z-index: 999;
+}
+
 .manageHint {
     font-size: 14px;
     opacity: 0.65;
@@ -122,6 +168,109 @@
     color: #c44;
 }
 
+/* add modal */
+
+.modalCard {
+    width: min(520px, 100%);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 16px 16px 14px;
+}
+
+.modalHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.modalTitle {
+    margin: 0;
+    font-size: 18px;
+}
+
+.modalClose {
+    border: transparent;
+    background: none;
+    color: var(--muted);
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 6px 8px;
+    line-height: 1;
+    transition: color 120ms ease, transform 120ms ease;
+}
+
+.modalForm {
+    display: flex;
+    flex-direction: column;
+}
+
+.modalError {
+    margin-top: 6px;
+    padding: 10px 12px;
+    border-radius: 10px;
+
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+
+    font-size: 14px;
+}
+
+.modalActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+.modalBtn {
+    padding: 8px 16px;
+    border-radius: var(--button-radius);
+
+    background: var(--pill);
+    color: var(--text);
+
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+
+    font-size: 15px;
+    font-weight: 600;
+
+    cursor: pointer;
+    transition: filter 120ms ease, transform 120ms ease;
+}
+
+.modalBtn:hover {
+    filter: brightness(0.97);
+    transform: translateY(-1px);
+}
+
+.modalBtn:active {
+    transform: translateY(0);
+}
+
+.modalBtn:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.modalSub {
+    margin-bottom: 10px;
+    color: var(--muted);
+    font-size: 16px;
+}
+
+.modalMeta strong {
+    color: var(--text);
+}
+
+
+
+
 @media (max-width: 600px) {
     .librarianNav {
         padding: 12px 22px;
@@ -132,3 +281,5 @@
         padding: 22px;
     }
 }
+
+
