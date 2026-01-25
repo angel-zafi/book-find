@@ -64,7 +64,22 @@
 .manageTable td {
     text-align: left;
     padding: 12px 8px;
-    border-bottom: 1px solid var(--border);
+}
+
+.manageTable thead tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.manageTable tbody tr {
+  border-bottom: 1px solid var(--border);
+}
+
+.clickableRow {
+    cursor: pointer;
+}
+
+.clickableRow:hover {
+    background: var(--cover);
 }
 
 .manageActions {
@@ -83,6 +98,24 @@
 
 .manageActionBtn:hover {
     opacity: 1;
+}
+
+.genreChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.genreChip {
+    font-size: 12px;
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    opacity: 0.8;
+}
+
+.genreMore {
+    font-size: 12px;
+    opacity: 0.6;
 }
 
 .manageActionBtn.danger {

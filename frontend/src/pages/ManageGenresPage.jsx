@@ -17,15 +17,27 @@ function ManageGenresPage() {
     const [loading, setLoading] = useState(true);
     const [genres, setGenres] = useState([]);
 
-    // mock data (temporary)
     useEffect(() => {
-        setTimeout(() => {
-        setGenres([
-            { id: "G001", name: "Fiction" },
-            { id: "G002", name: "Non-Fiction" },
-        ]);
-        setLoading(false);
-        }, 500);
+        async function load() {
+            try {
+                const res = await fetch("http://localhost:5050/genres", {
+                    headers: {
+                        "x-role": "librarian", // TEMP until real auth
+                    },
+                });
+
+                if (!res.ok) throw new Error("Failed to load genres");
+
+                const data = await res.json();
+                setGenres(data);
+            } catch (err) {
+                console.error(err);
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        load();
     }, []);
 
     function isActive(path) {

@@ -18,29 +18,55 @@ function ManageBooksPage() {
     const [books, setBooks] = useState([]);
 
     useEffect(() => {
-        setTimeout(() => {
-        setBooks([
-            {
-            id: "BK1001",
-            title: "Crime and Punishment",
-            author: "Fyodor Dostoevsky",
-            language: "English",
-            status: "Available",
-            },
-            {
-            id: "BK1002",
-            title: "The Trial",
-            author: "Franz Kafka",
-            language: "English",
-            status: "Reserved",
-            },
-        ]);
-        setLoading(false);
-        }, 500);
+        let alive = true;
+
+        async function load() {
+            try {
+                setLoading(true);
+
+                const res = await fetch("http://localhost:5050/books/homepage", {
+                    headers: {
+                        "x-role": "librarian",
+                    },
+                });
+
+                if (!res.ok) throw new Error("Failed to load books");
+
+                const data = await res.json();
+                if (alive) setBooks(Array.isArray(data) ? data : []);
+            } catch (err) {
+                console.error(err);
+                if (alive) setBooks([]);
+            } finally {
+                if (alive) setLoading(false);
+            }
+        }
+
+        load();
+        return () => {
+            alive = false;
+        };
     }, []);
 
     function isActive(path) {
         return location.pathname === path;
+    }
+
+    async function handleDelete(book_id) {
+        try {
+            const res = await fetch(`http://localhost:5050/books/${book_id}`, {
+                method: "DELETE",
+                headers: {
+                    "x-role": "librarian",
+                },
+            });
+
+            if (!res.ok) throw new Error("Failed to delete");
+
+            setBooks((prev) => prev.filter((b) => b.book_id !== book_id));
+        } catch (err) {
+            console.error(err);
+        }
     }
 
     return (
@@ -78,22 +104,44 @@ function ManageBooksPage() {
                     <th> Title </th>
                     <th> Author </th>
                     <th> Language </th>
-                    <th> Status </th>
-                    <th> Actions </th>
+                    <th> Copies Available </th>
+                    <th> Location </th>
                 </tr>
                 </thead>
 
                 <tbody>
                 {books.map((b) => (
-                    <tr key = {b.id}>
-                    <td>{b.id}</td>
+                    <tr
+                    key = {b.book_id}
+                    className = "clickableRow"
+                    onClick = {() => navigate(`/books/${b.book_id}`)}
+                    >
+                    <td>{b.book_id}</td>
                     <td>{b.title}</td>
-                    <td>{b.author}</td>
-                    <td>{b.language}</td>
-                    <td>{b.status}</td>
-                    <td className = "manageActions">
-                        <button className = "manageActionBtn"> Edit </button>
-                        <button className = "manageActionBtn danger"> Delete </button>
+                    <td>{b.authorName}</td>
+
+                    <td>
+                        <div className = "genreChips">
+                        {(b.genres || []).slice(0, 3).map((g) => (
+                            <span key = {g} className = "genreChip">
+                            {g}
+                            </span>
+                        ))}
+
+                        {(b.genres || []).length > 3 && (
+                            <span className = "genreMore">
+                            +{(b.genres || []).length - 3}
+                            </span>
+                        )}
+                        </div>
+                    </td>
+
+                    <td>
+                        {b.availableCopies} / {b.totalCopies}
+                    </td>
+
+                    <td>
+                        L{b.location?.level} - {b.location?.shelf}
                     </td>
                     </tr>
                 ))}

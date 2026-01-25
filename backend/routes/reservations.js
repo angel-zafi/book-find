@@ -1,6 +1,7 @@
 import express from "express";
 import BookCopy from "../models/BookCopy.js";
 import Reservation from "../models/Reservation.js";
+import { requireLibrarian } from "../middleware/requireLibrarian.js";
 
 const router = express.Router();
 
@@ -60,22 +61,32 @@ router.get("/", async (req, res) => {
 });
 
 
-router.get("/:id", async (req, res) => {
+router.get("/", async (req, res) => {
     try {
-        const reservationId = req.params.id;
+        const role = req.user?.role || req.headers["x-role"];
+        const user_id = String(req.query.user_id || "").trim();
 
-        const reservation = await Reservation.findById(reservationId);
+        if (role === "librarian") {
+            const filter = {};
+            if (user_id) filter.user_id = user_id;
 
-        if (!reservation) {
-            return res.status(404).json({ message: "Reservation not found" });
+            const all = await Reservation.find(filter).sort({ date: -1 }).lean();
+            return res.json(all);
         }
 
-        res.status(200).json(reservation);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Server error" });
+        // normal user must provide user_id, and must match their identity later (req.user.user_id)
+        if (!user_id) {
+            return res.status(400).json({ message: "user_id query is required" });
+        }
+
+        const mine = await Reservation.find({ user_id }).sort({ date: -1 }).lean();
+        return res.json(mine);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
     }
 });
+
 
 
 // UPDATE
@@ -84,28 +95,36 @@ router.put("/:id", async (req, res) => {
     try {
         const { id } = req.params;
 
-        // IMPORTANT: require user id to prevent editing others' reservations
-        const { user_id, date, weeks, status } = req.body;
-
-        if (!user_id) {
-            return res.status(400).json({ message: "user_id is required" });
-        }
+        const role = req.user?.role || req.headers["x-role"];
+        const user_id = String(req.body.user_id || "").trim();
 
         const update = {};
 
-        if (date !== undefined) update.date = String(date).trim();
-        if (weeks !== undefined) update.weeks = Number(weeks);
-        if (status !== undefined) update.status = status;
+        if (req.body.date !== undefined) update.date = String(req.body.date).trim();
+        if (req.body.weeks !== undefined) update.weeks = Number(req.body.weeks);
+        if (req.body.status !== undefined) update.status = String(req.body.status).trim();
 
-            if (update.weeks !== undefined && (Number.isNaN(update.weeks) || update.weeks < 1 || update.weeks > 4)) {
+        if (
+            update.weeks !== undefined &&
+            (Number.isNaN(update.weeks) || update.weeks < 1 || update.weeks > 4)
+        ) {
             return res.status(400).json({ message: "weeks must be between 1 and 4" });
         }
 
         const existing = await Reservation.findById(id);
-        if (!existing) return res.status(404).json({ message: "Reservation not found" });
+        if (!existing) {
+            return res.status(404).json({ message: "Reservation not found" });
+        }
 
-        if (existing.user_id !== user_id) {
-            return res.status(403).json({ message: "Not allowed to edit this reservation" });
+        // ownership check
+        if (role !== "librarian") {
+            if (!user_id) {
+                return res.status(400).json({ message: "user_id is required" });
+            }
+
+            if (existing.user_id !== user_id) {
+                return res.status(403).json({ message: "Not allowed to edit this reservation" });
+            }
         }
 
         Object.assign(existing, update);
@@ -119,24 +138,24 @@ router.put("/:id", async (req, res) => {
 });
 
 
+
 // DELETE 
 router.delete("/:id", async (req, res) => {
     try {
         const { id } = req.params;
-        const { user_id } = req.body;
 
-        if (!user_id) {
-        return res.status(400).json({ message: "user_id is required" });
-        }
+        const role = req.user?.role || req.headers["x-role"];
+        const user_id = String(req.body.user_id || "").trim();
 
         const existing = await Reservation.findById(id);
-        if (!existing) {
-        return res.status(404).json({ message: "Reservation not found" });
-        }
+        if (!existing) return res.status(404).json({ message: "Reservation not found" });
 
-        // ownership check
-        if (existing.user_id !== user_id) {
-        return res.status(403).json({ message: "Not allowed to delete this reservation" });
+        if (role !== "librarian") {
+            if (!user_id) return res.status(400).json({ message: "user_id is required" });
+
+            if (existing.user_id !== user_id) {
+                return res.status(403).json({ message: "Not allowed to delete this reservation" });
+            }
         }
 
         await Reservation.findByIdAndDelete(id);

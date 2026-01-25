@@ -4,7 +4,9 @@ const router = express.Router();
 
 // Import task model
 import User from "../models/User.js";
+import { requireLibrarian } from "../middleware/requireLibrarian.js";
 
+// POST /users/signup
 router.post("/", async (req, res) => {
     try {
         // Get USER data from request body
@@ -60,6 +62,7 @@ router.post("/", async (req, res) => {
     }
 });
 
+// POST /users/login
 router.post("/login", async (req, res) => {
     try {
         // Get login data from request body
@@ -111,19 +114,7 @@ router.post("/login", async (req, res) => {
     }
 });
 
-router.get("/", async (req, res) => {
-    try {
-        // Fetch all users from the database
-        const users = await User.find({}, { passwordHash: 0 });
-
-        // Return users as JSON
-        res.status(200).json(users);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Server error" });
-    }
-});
-
+// GET /users/:id
 router.get("/:id", async (req, res) => {
     try {
         // Get user ID from req.params.id
@@ -145,52 +136,117 @@ router.get("/:id", async (req, res) => {
     }
 });
 
-router.put("/:id", async (req, res) => {
+
+
+
+//
+// USER MANAGEMENT ROUTES (for librarians only)
+//
+
+// GET /users  (all users)
+router.get("/", requireLibrarian, async (req, res) => {
     try {
-        const userId = req.params.id;
+        const users = await User.find().sort({ user_id: 1 }).lean();
 
-        const updatedData = req.body;
+        // if you store passwords, avoid sending them
+        const safe = users.map((u) => {
+            const { password, ...rest } = u;
+            return rest;
+        });
 
-        const updatedUser = await User.findByIdAndUpdate(
-            userId,
-            updatedData,
-            { new: true, runValidators: true }
-        );
-
-        if (!updatedUser) {
-            return res.status(404).json({ message: "User not found" });
-        }
-
-        res.json(updatedUser);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Server error" });
+        return res.json(safe);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
     }
 });
 
-router.delete("/:id", async (req, res) => {
+// GET /users/:user_id
+router.get("/:user_id", requireLibrarian, async (req, res) => {
     try {
-        // Get user ID from request parameters
-        const userId = req.params.id;
+        const { user_id } = req.params;
 
-        // Remove the user from the database
-        const deletedUser = await User.findByIdAndDelete(userId);
+        const user = await User.findOne({ user_id }).lean();
+        if (!user) return res.status(404).json({ message: "User not found" });
 
-        // If user not found, return 404
-        if (!deletedUser) {
-            return res.status(404).json({ message: "User not found" });
+        const { password, ...safe } = user;
+        return res.json(safe);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
+    }
+});
+
+// POST /users  (create user)
+router.post("/", requireLibrarian, async (req, res) => {
+    try {
+        const { user_id, name, username, email, role } = req.body;
+
+        if (!user_id || !email) {
+            return res.status(400).json({ message: "user_id and email are required" });
         }
 
-        // Return success message
-        res.json({
-            message: "User deleted successfully",
-            user: deletedUser,
-        });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Server error" });
-    }
-})
+        const exists = await User.findOne({ $or: [{ user_id }, { email }] }).lean();
+        if (exists) return res.status(409).json({ message: "User already exists" });
 
+        const created = await User.create({
+            user_id: String(user_id).trim(),
+            name: name ? String(name).trim() : "",
+            username: username ? String(username).trim() : "",
+            email: String(email).trim(),
+            role: role ? String(role).trim() : "user",
+        });
+
+        const createdObj = created.toObject ? created.toObject() : created;
+        const { password, ...safe } = createdObj;
+
+        return res.status(201).json(safe);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: err.message || "Server error" });
+    }
+});
+
+// PUT /users/:user_id  (update)
+router.put("/:user_id", requireLibrarian, async (req, res) => {
+    try {
+        const { user_id } = req.params;
+
+        const updates = {};
+        if (req.body.name !== undefined) updates.name = String(req.body.name).trim();
+        if (req.body.username !== undefined) updates.username = String(req.body.username).trim();
+        if (req.body.email !== undefined) updates.email = String(req.body.email).trim();
+        if (req.body.role !== undefined) updates.role = String(req.body.role).trim();
+
+        const updated = await User.findOneAndUpdate(
+            { user_id },
+            { $set: updates },
+            { new: true }
+        ).lean();
+
+        if (!updated) return res.status(404).json({ message: "User not found" });
+
+        const { password, ...safe } = updated;
+        return res.json(safe);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
+    }
+});
+
+// DELETE /users/:user_id
+router.delete("/:user_id", requireLibrarian, async (req, res) => {
+    try {
+        const { user_id } = req.params;
+
+        const deleted = await User.findOneAndDelete({ user_id }).lean();
+        if (!deleted) return res.status(404).json({ message: "User not found" });
+
+        return res.json({ message: "User deleted successfully", user_id });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
+    }
+});
 
 export default router;

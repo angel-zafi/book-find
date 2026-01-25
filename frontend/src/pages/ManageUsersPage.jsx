@@ -17,16 +17,28 @@ function ManageUsersPage() {
     const [loading, setLoading] = useState(true);
     const [users, setUsers] = useState([]);
 
-    // mock data (temporary)
     useEffect(() => {
-        setTimeout(() => {
-        setUsers([
-            { id: "U001", name: "Ren", email: "ren@email.com", role: "librarian" },
-            { id: "U002", name: "Aya", email: "aya@email.com", role: "user" },
-        ]);
-        setLoading(false);
-        }, 500);
-    }, []);
+            async function load() {
+                try {
+                    const res = await fetch("http://localhost:5050/users", {
+                        headers: {
+                            "x-role": "librarian", // TEMP until real auth
+                        },
+                    });
+
+                    if (!res.ok) throw new Error("Failed to load users");
+
+                    const data = await res.json();
+                    setUsers(data);
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    setLoading(false);
+                }
+            }
+    
+            load();
+        }, []);
 
     function isActive(path) {
         return location.pathname === path;

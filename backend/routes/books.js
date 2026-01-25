@@ -10,7 +10,7 @@ import Genre from "../models/Genre.js";
 import BookCopy from "../models/BookCopy.js";
 import Reservation from "../models/Reservation.js";
 
-import { enrichBook } from "../utils/enrichBook.js"; // <--- move enrichBook into utils like we discussed
+import { enrichBook } from "../utils/enrichBook.js";
 
 const router = express.Router();
 

@@ -17,16 +17,28 @@ function ManageReservationsPage() {
     const [loading, setLoading] = useState(true);
     const [reservations, setReservations] = useState([]);
 
-    // mock data (temporary)
     useEffect(() => {
-        setTimeout(() => {
-        setReservations([
-            { id: "R001", book: "The Great Gatsby", user: "Ren", status: "Pending" },
-            { id: "R002", book: "1984", user: "Ren", status: "Ongoing" },
-        ]);
-        setLoading(false);
-        }, 500);
-    }, []);
+            async function load() {
+                try {
+                    const res = await fetch("http://localhost:5050/reservations", {
+                        headers: {
+                            "x-role": "librarian", // TEMP until real auth
+                        },
+                    });
+    
+                    if (!res.ok) throw new Error("Failed to load reservations");
+    
+                    const data = await res.json();
+                    setReservations(data);
+                } catch (err) {
+                    console.error(err);
+                } finally {
+                    setLoading(false);
+                }
+            }
+    
+            load();
+        }, []);
 
     function isActive(path) {
         return location.pathname === path;
@@ -74,7 +86,7 @@ function ManageReservationsPage() {
 
                 <tbody>
                 {reservations.map((r) => (
-                    <tr key = {r.id}>
+                    <tr key = {_id}>
                     <td>{r.id}</td>
                     <td>{r.book}</td>
                     <td>{r.user}</td>
