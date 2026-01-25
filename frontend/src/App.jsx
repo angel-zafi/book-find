@@ -17,6 +17,12 @@ import ProfilePage from "./pages/ProfilePage";
 import AddBook from "./pages/AddBook";
 import EditBook from "./pages/EditBook";
 
+import ManageUsersPage from "./pages/ManageUsersPage";
+import ManageBooksPage from "./pages/ManageBooksPage";
+import ManageGenresPage from "./pages/ManageGenresPage";
+import ManageReservationsPage from "./pages/ManageReservationsPage";
+
+
 import { AuthProvider } from "./auth/AuthContext";
 
 function ensureSessionId() {
@@ -50,6 +56,11 @@ const App = () => {
         {/* librarian */}
         <Route path="/addBook" element={<AddBook />} />
         <Route path="/editBook/:bookId" element={<EditBook />} />
+
+        <Route path="/manage-users" element={<ManageUsersPage />} />
+        <Route path="/manage-books" element={<ManageBooksPage />} />
+        <Route path="/manage-genres" element={<ManageGenresPage />} />
+        <Route path="/manage-reservations" element={<ManageReservationsPage />} />
       </Routes>
     </AuthProvider>
   );

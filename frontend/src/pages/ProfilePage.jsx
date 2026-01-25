@@ -6,6 +6,7 @@ import { useNavigate } from "react-router-dom";
 import Header from "../components/Header";
 import MenuSidebar from "../components/MenuSideBar";
 
+
 // css
 import "../css/profile.css";
 
@@ -104,6 +105,45 @@ function ProfilePage() {
             </div>
           )}
         </section>
+
+        {currentUser?.role === "librarian" && (
+          <section className = "profileMenuSection">
+
+            <button
+              className = "profileMenuItem"
+              onClick = {() => navigate("/manage-users")}
+            >
+              Manage Users
+            </button>
+
+             <div className = "profileMenuDivider" />
+
+            <button
+              className = "profileMenuItem"
+              onClick = {() => navigate("/manage-books")}
+            >
+              Manage All Books
+            </button>
+
+            <div className = "profileMenuDivider" />
+
+            <button
+              className = "profileMenuItem"
+              onClick = {() => navigate("/manage-genres")}
+            >
+              Manage Genres
+            </button>
+
+            <div className = "profileMenuDivider" />
+
+            <button
+              className = "profileMenuItem"
+              onClick = {() => navigate("/manage-reservations")}
+            >
+              Manage All Reservations
+            </button>
+          </section>
+        )}
       </main>
     </div>
   );

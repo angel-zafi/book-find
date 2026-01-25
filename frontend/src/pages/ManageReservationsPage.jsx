@@ -1,0 +1,96 @@
+import React, { useEffect, useState } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+
+// components
+import Header from "../components/Header";
+import MenuSidebar from "../components/MenuSideBar";
+import LibrarianSubNav from "../components/LibrarianSubNav";
+
+// css
+import "../css/manage.css";
+
+function ManageReservationsPage() {
+    const navigate = useNavigate();
+    const location = useLocation();
+
+    const [isMenuOpen, setIsMenuOpen] = useState(false);
+    const [loading, setLoading] = useState(true);
+    const [reservations, setReservations] = useState([]);
+
+    // mock data (temporary)
+    useEffect(() => {
+        setTimeout(() => {
+        setReservations([
+            { id: "R001", book: "The Great Gatsby", user: "Ren", status: "Pending" },
+            { id: "R002", book: "1984", user: "Ren", status: "Ongoing" },
+        ]);
+        setLoading(false);
+        }, 500);
+    }, []);
+
+    function isActive(path) {
+        return location.pathname === path;
+    }
+
+    return (
+        <div className = "managePage">
+        <Header
+            primary = "BookEasy"
+            secondary = "Request Box"
+            emphasize = "primary"
+            onMenuClick = {() => setIsMenuOpen(true)}
+        />
+
+        <MenuSidebar
+            isOpen = {isMenuOpen}
+            onClose = {() => setIsMenuOpen(false)}
+        />
+
+        <LibrarianSubNav />
+
+        <main className = "manageContent">
+            <h1 className = "manageTitle"> Manage Reservations </h1>
+
+            {loading && (
+            <div className = "manageHint"> Loading reservations… </div>
+            )}
+
+            {!loading && reservations.length === 0 && (
+            <div className = "manageHint"> No reservations found. </div>
+            )}
+
+            {!loading && reservations.length > 0 && (
+            <table className = "manageTable">
+                <thead>
+                <tr>
+                    <th> ID </th>
+                    <th> Book </th>
+                    <th> User </th>
+                    <th> Date </th>
+                    <th> Status </th>
+                    <th> Actions </th>
+                </tr>
+                </thead>
+
+                <tbody>
+                {reservations.map((r) => (
+                    <tr key = {r.id}>
+                    <td>{r.id}</td>
+                    <td>{r.book}</td>
+                    <td>{r.user}</td>
+                    <td>{r.status}</td>
+                    <td className = "manageActions">
+                        <button className = "manageActionBtn"> Edit </button>
+                        <button className = "manageActionBtn danger"> Delete </button>
+                    </td>
+                    </tr>
+                ))}
+                </tbody>
+            </table>
+            )}
+        </main>
+        </div>
+    );
+}
+
+export default ManageReservationsPage;

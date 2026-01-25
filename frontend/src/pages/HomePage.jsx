@@ -1,20 +1,18 @@
-
 import React, { useMemo, useState, useEffect } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { trackEvent } from "../utils/trackEvent";
 
-import "../css/homepage.css"
+import "../css/homepage.css";
 
-// componetns
+// components
 import Header from "../components/Header";
 import MenuSidebar from "../components/MenuSideBar";
 import FilterModal from "../components/FilterModal";
 import SearchBar from "../components/SearchBar";
 import BookCard from "../components/BookCard";
-
 import AddBookButton from "../components/AddBookButton";
 
-// alphabeticla sort
+// alphabetical sort
 function getRangeFromTitle(title) {
     const first = title?.[0]?.toUpperCase() || "#";
 
@@ -25,6 +23,9 @@ function getRangeFromTitle(title) {
     return "#";
 }
 
+function safeLower(s) {
+  return (s || "").toString().toLowerCase();
+}
 
 function HomePage() {
   const { currentUser } = useAuth();
@@ -49,19 +50,21 @@ function HomePage() {
   const [loading, setLoading] = useState(true);
   const [loadErr, setLoadErr] = useState("");
 
+  // load homepage books
   useEffect(() => {
     let alive = true;
 
-    async function load() {
+    async function loadBooks() {
       try {
         setLoading(true);
         setLoadErr("");
 
-        const res = await fetch("http://localhost:5050/books/homepage")
+        const res = await fetch("http://localhost:5050/books/homepage");
         const data = await res.json();
 
         if (!res.ok) throw new Error(data.message || "Failed to load books");
-        if (alive) setBooksForHomepage(data);
+
+        if (alive) setBooksForHomepage(Array.isArray(data) ? data : []);
       } catch (e) {
         if (alive) setLoadErr(e.message || "Failed to load");
       } finally {
@@ -69,10 +72,11 @@ function HomePage() {
       }
     }
 
-    load();
+    loadBooks();
     return () => { alive = false; };
   }, []);
 
+  // load genres
   useEffect(() => {
     let alive = true;
 
@@ -80,8 +84,10 @@ function HomePage() {
       try {
         const res = await fetch("http://localhost:5050/genres/unique");
         const data = await res.json();
+
         if (!res.ok) throw new Error(data.message || "Failed to load genres");
-        if (alive) setGenreOptions(data);
+
+        if (alive) setGenreOptions(Array.isArray(data) ? data : []);
       } catch (e) {
         console.error(e);
       }
@@ -91,6 +97,7 @@ function HomePage() {
     return () => { alive = false; };
   }, []);
 
+  // load recommendations (depends on identity)
   useEffect(() => {
     let alive = true;
 
@@ -99,16 +106,25 @@ function HomePage() {
         setRecLoading(true);
         setRecErr("");
 
-        const userId = currentUser?.user_id || currentUser?._id;
+        const userId = currentUser?.user_id || currentUser?._id || null;
         const sessionId = localStorage.getItem("session_id");
 
-        const qs = userId ? `user_id=${userId}` : `session_id=${sessionId}`;
+        if (!userId && !sessionId) {
+            if (alive) setRecommended([]);
+            return;
+        }
+
+        const qs = userId
+            ? `user_id=${encodeURIComponent(userId)}`
+            : `session_id=${encodeURIComponent(sessionId)}`;
+
         const res = await fetch(`http://localhost:5050/recommendations?${qs}`);
         const data = await res.json();
 
         if (!res.ok) throw new Error(data.error || data.message || "Failed to load recommendations");
 
-        if (alive) setRecommended(data.recommendations || []);
+        const recs = Array.isArray(data) ? data : (data.recommendations || []);
+        if (alive) setRecommended(recs);
       } catch (e) {
         if (alive) setRecErr(e.message || "Failed to load recommendations");
       } finally {
@@ -120,6 +136,7 @@ function HomePage() {
     return () => { alive = false; };
   }, [currentUser]);
 
+  // track search (debounced)
   useEffect(() => {
     const q = searchText.trim();
     if (!q) return;
@@ -129,24 +146,25 @@ function HomePage() {
     }, 600);
 
     return () => clearTimeout(t);
-  }, [searchText]);
+  }, [searchText, currentUser]);
 
+  // track genre click (latest)
   useEffect(() => {
     if (!filters.genres || filters.genres.length === 0) return;
 
     const last = filters.genres[filters.genres.length - 1];
     trackEvent("CLICK_GENRE", { genre: last }, currentUser);
-  }, [filters.genres]);
+  }, [filters.genres, currentUser]);
 
   const filteredBooks = useMemo(() => {
-    return booksForHomepage.filter((book) => {
-      const q = searchText.toLowerCase();
+    const q = safeLower(searchText.trim());
 
+    return booksForHomepage.filter((book) => {
       const matchesSearch =
         !q ||
-        book.title?.toLowerCase().includes(q) ||
-        book.authorName?.toLowerCase().includes(q) ||
-        book.author_id?.toLowerCase().includes(q);
+        safeLower(book.title).includes(q) ||
+        safeLower(book.authorName).includes(q) ||
+        safeLower(book.author_id).includes(q);
 
       const matchesBookmark =
         !filters.bookmarkedOnly || book.bookmark === true;
@@ -161,7 +179,7 @@ function HomePage() {
 
       const matchesGenre =
         filters.genres.length === 0 ||
-        (book.genres &&
+        (Array.isArray(book.genres) &&
           book.genres.some((g) => filters.genres.includes(g)));
 
       return (
@@ -171,15 +189,23 @@ function HomePage() {
         matchesGenre
       );
     });
-  }, [booksForHomepage, searchText, filters]);
+  }, [
+    booksForHomepage,
+    searchText,
+    filters.showHasCopies,
+    filters.showNoCopies,
+    filters.bookmarkedOnly,
+    filters.genres,
+  ]);
 
-  // alphabetical range
-  const grouped = filteredBooks.reduce((groups, book) => {
+  const grouped = useMemo(() => {
+    return filteredBooks.reduce((groups, book) => {
       const range = getRangeFromTitle(book.title);
       if (!groups[range]) groups[range] = [];
       groups[range].push(book);
       return groups;
-  }, {});
+    }, {});
+  }, [filteredBooks]);
 
   const orderedRanges = ["A - F", "G - L", "M - R", "S - Z", "#"];
 
@@ -217,7 +243,10 @@ function HomePage() {
       </div>
 
       <main className = "homepageContent">
-        {orderedRanges.map((rangeLabel) => {
+        {loading && <p style = {{ color: "var(--muted)" }}>Loading books...</p>}
+        {loadErr && <p style = {{ color: "var(--muted)" }}>{loadErr}</p>}
+
+        {!loading && !loadErr && orderedRanges.map((rangeLabel) => {
           const booksInRange = grouped[rangeLabel];
           if (!booksInRange || booksInRange.length === 0) return null;
 
@@ -241,20 +270,19 @@ function HomePage() {
           {recErr && <p style = {{ color: "var(--muted)" }}>{recErr}</p>}
 
           {!recLoading && !recErr && recommended.length === 0 && (
-              <p style = {{ color: "var(--muted)" }}>
-                  No recommendations yet — try searching or bookmarking a few books!
-              </p>
+            <p style = {{ color: "var(--muted)" }}>
+              No recommendations yet — try searching or bookmarking a few books!
+            </p>
           )}
 
           {!recLoading && !recErr && recommended.length > 0 && (
-              <div className = "homepageBooksRow">
-                  {recommended.map((book) => (
-                      <BookCard key = {book.book_id} book = {book} />
-                  ))}
-              </div>
+            <div className = "homepageBooksRow">
+              {recommended.map((book) => (
+                <BookCard key = {book.book_id} book = {book} />
+              ))}
+            </div>
           )}
-      </section>
-
+        </section>
       </main>
     </div>
   );
