@@ -30,7 +30,10 @@ import swaggerJsdoc from "swagger-jsdoc";
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+    origin: "http://localhost:5173",
+    allowedHeaders: ["Content-Type", "x-role"],
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 

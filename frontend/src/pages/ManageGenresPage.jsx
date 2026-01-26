@@ -273,7 +273,7 @@ function ManageGenresPage() {
                                 onClick = {closeAddModal}
                                 aria-label = "Close"
                             >
-                                X
+                                ✕
                             </button>
                         </div>
 

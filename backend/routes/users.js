@@ -42,7 +42,7 @@ router.post("/", async (req, res) => {
             name: name.trim(),
             email: email.toLowerCase().trim(),
             passwordHash,
-            role: "librarian",
+            role: "user",
         });
 
         // Save the new USER to the database
@@ -177,46 +177,63 @@ router.get("/:user_id", requireLibrarian, async (req, res) => {
     }
 });
 
-// POST /users  (create user)
-router.post("/", requireLibrarian, async (req, res) => {
-    try {
-        const { user_id, name, username, email, role } = req.body;
-
-        if (!user_id || !email) {
-            return res.status(400).json({ message: "user_id and email are required" });
-        }
-
-        const exists = await User.findOne({ $or: [{ user_id }, { email }] }).lean();
-        if (exists) return res.status(409).json({ message: "User already exists" });
-
-        const created = await User.create({
-            user_id: String(user_id).trim(),
-            name: name ? String(name).trim() : "",
-            username: username ? String(username).trim() : "",
-            email: String(email).trim(),
-            role: role ? String(role).trim() : "user",
-        });
-
-        const createdObj = created.toObject ? created.toObject() : created;
-        const { password, ...safe } = createdObj;
-
-        return res.status(201).json(safe);
-    } catch (err) {
-        console.error(err);
-        return res.status(500).json({ message: err.message || "Server error" });
-    }
-});
-
 // PUT /users/:user_id  (update)
 router.put("/:user_id", requireLibrarian, async (req, res) => {
     try {
         const { user_id } = req.params;
 
         const updates = {};
-        if (req.body.name !== undefined) updates.name = String(req.body.name).trim();
-        if (req.body.username !== undefined) updates.username = String(req.body.username).trim();
-        if (req.body.email !== undefined) updates.email = String(req.body.email).trim();
-        if (req.body.role !== undefined) updates.role = String(req.body.role).trim();
+
+        if (req.body.username !== undefined) {
+            const name = String(req.body.username).trim();
+            if (!name) return res.status(400).json({ message: "username cannot be empty" });
+            updates.name = name;
+        }
+
+        if (req.body.email !== undefined) {
+            const email = String(req.body.email).trim();
+            if (!email) return res.status(400).json({ message: "email cannot be empty" });
+            updates.email = email;
+        }
+
+        if (req.body.password !== undefined) {
+            const password = String(req.body.password);
+            if (password.trim()) {
+                updates.passwordHash = await bcrypt.hash(password, 10);
+            }
+        }
+
+        if (req.body.role !== undefined) {
+            const requestedRole = String(req.body.role).trim();
+
+            if (!["user", "librarian"].includes(requestedRole)) {
+                return res.status(400).json({ message: "Invalid role" });
+            }
+
+            if (requestedRole === "librarian") {
+                const confirmPassword = String(req.body.confirmPassword || "").trim();
+
+                if (!confirmPassword) {
+                    return res.status(403).json({
+                        message: "Confirmation password required to promote to librarian",
+                    });
+                }
+
+                if (confirmPassword !== String(process.env.LIBRARIAN_UPGRADE_SECRET || "")) {
+                    return res.status(403).json({ message: "Invalid confirmation password" });
+                }
+
+                updates.role = "librarian";
+            }
+
+            if (requestedRole === "user") {
+                return res.status(403).json({ message: "Role downgrade not allowed yet" });
+            }
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ message: "No valid fields to update" });
+        }
 
         const updated = await User.findOneAndUpdate(
             { user_id },
@@ -226,7 +243,7 @@ router.put("/:user_id", requireLibrarian, async (req, res) => {
 
         if (!updated) return res.status(404).json({ message: "User not found" });
 
-        const { password, ...safe } = updated;
+        const { passwordHash, ...safe } = updated;
         return res.json(safe);
     } catch (err) {
         console.error(err);

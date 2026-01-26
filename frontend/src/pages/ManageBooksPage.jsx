@@ -85,6 +85,7 @@ function ManageBooksPage() {
                     <th> ID </th>
                     <th> Title </th>
                     <th> Author </th>
+                    <th> Genres </th>
                     <th> Language </th>
                     <th> Copies Available </th>
                     <th> Location </th>
@@ -117,6 +118,8 @@ function ManageBooksPage() {
                         )}
                         </div>
                     </td>
+
+                    <td>{b.language}</td>
 
                     <td>
                         {b.availableCopies} / {b.totalCopies}
