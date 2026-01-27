@@ -1,4 +1,5 @@
 import React, { useMemo } from "react";
+import "../css/reservation.css";
 
 function pad2(n) {
     return String(n).padStart(2, "0");
@@ -28,7 +29,7 @@ export default function ReservationEditModal({
     onClose,
     onSave,
     showStatus = false,
-    }) {
+}) {
     const iso = useMemo(() => makeIsoDate(values), [values]);
     const retIso = useMemo(() => (iso ? addWeeksIso(iso, values.weeks) : ""), [iso, values.weeks]);
     const [ry, rm, rd] = retIso ? retIso.split("-") : ["", "", ""];

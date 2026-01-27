@@ -7,34 +7,47 @@ const router = express.Router();
 
 router.post("/", async (req, res) => {
     try {
-        const { user_id, book_id, date, status } = req.body;
-        if (!user_id || !book_id || !date) {
+        const role = req.user?.role || req.headers["x-role"];
+
+        const book_id = String(req.body.book_id || "").trim();
+        const date = String(req.body.date || "").trim();
+        const status = String(req.body.status || "Active").trim();
+
+        // who is this reservation for?
+        // librarian can choose, user can't (use req.user later)
+        const bodyUserId = String(req.body.user_id || "").trim();
+        const authedUserId = String(req.user?.user_id || "").trim();
+        const effectiveUserId = role === "librarian" ? bodyUserId : (authedUserId || bodyUserId);
+
+        if (!effectiveUserId || !book_id || !date) {
             return res.status(400).json({ message: "user_id, book_id, and date are required" });
         }
 
-        const copies = await BookCopy.find({ book_id: book_id.trim() }).lean();
+        const finalStatus = role === "librarian" ? status : "Active";
+
+        const copies = await BookCopy.find({ book_id }).lean();
         if (copies.length === 0) {
             return res.status(409).json({ message: "No copies exist for this book" });
         }
 
         const activeReservations = await Reservation.find({
-            book_id: book_id.trim(),
+            book_id,
             return_date: null,
         }).lean();
 
-        const borrowed = new Set(activeReservations.map(r => r.copy_id));
-        const freeCopy = copies.find(c => !borrowed.has(c.copy_id));
+        const borrowed = new Set(activeReservations.map((r) => r.copy_id));
+        const freeCopy = copies.find((c) => !borrowed.has(c.copy_id));
 
         if (!freeCopy) {
             return res.status(409).json({ message: "No copies available" });
         }
 
         const created = await Reservation.create({
-            user_id: user_id.trim(),
-            book_id: book_id.trim(),
+            user_id: effectiveUserId,
+            book_id,
             copy_id: freeCopy.copy_id,
             date,
-            status: status || "Active",
+            status: finalStatus,
             return_date: null,
         });
 
@@ -44,6 +57,7 @@ router.post("/", async (req, res) => {
         return res.status(500).json({ message: "Server error" });
     }
 });
+
 
 router.get("/", async (req, res) => {
     try {
@@ -135,7 +149,9 @@ router.delete("/:id", async (req, res) => {
         const { id } = req.params;
 
         const role = req.user?.role || req.headers["x-role"];
-        const user_id = String(req.body.user_id || "").trim();
+
+        const body = req.body || {};
+        const user_id = String(body.user_id || "").trim();
 
         const existing = await Reservation.findById(id);
         if (!existing) return res.status(404).json({ message: "Reservation not found" });
