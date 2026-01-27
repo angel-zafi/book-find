@@ -4,48 +4,9 @@ const router = express.Router();
 
 // Import task model
 import User from "../models/User.js";
-/**
- * @swagger
- * tags:
- *   name: Users
- */
+import { requireLibrarian } from "../middleware/requireLibrarian.js";
 
-// POST /users
-/**
- * @swagger
- * /users:
- *   post:
- *     summary: register a new user
- *     description: create a new user account
- *     tags: [Users]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - name
- *               - email
- *               - password
- *             properties:
- *               name:
- *                 type: string
- *                 example: John Doe
- *               email:
- *                 type: string
- *                 example: john_d0e@what.com
- *               password:
- *                 type: string
- *                 example: password123
- *     responses:
- *       201:
- *         description: User created successfully
- *       400:
- *         description: Missing fields
- *       409:
- *         description: Email already registered
- */
+// POST /users/signup
 router.post("/", async (req, res) => {
     try {
         // Get USER data from request body
@@ -81,7 +42,7 @@ router.post("/", async (req, res) => {
             name: name.trim(),
             email: email.toLowerCase().trim(),
             passwordHash,
-            role: "librarian",
+            role: "user",
         });
 
         // Save the new USER to the database
@@ -101,39 +62,7 @@ router.post("/", async (req, res) => {
     }
 });
 
-
 // POST /users/login
-/**
- * @swagger
- * /users/login:
- *   post:
- *     summary: Login a user
- *     description: Authenticates a user using email and password
- *     tags: [Users]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             required:
- *               - email
- *               - password
- *             properties:
- *               email:
- *                 type: string
- *                 example: john_d0e@what.com
- *               password:
- *                 type: string
- *                 example: password123
- *     responses:
- *       200:
- *         description: Login successful
- *       400:
- *         description: Missing fields
- *       401:
- *         description: Invalid credentials
- */
 router.post("/login", async (req, res) => {
     try {
         // Get login data from request body
@@ -185,71 +114,7 @@ router.post("/login", async (req, res) => {
     }
 });
 
-
-// GET ALL /users
-/**
- * @swagger
- * /users:
- *   get:
- *     summary: Retrieve all users
- *     description: Returns a list of all users
- *     tags: [Users]
- *     responses:
- *       200:
- *         description: A list of users
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 type: object
- *                 properties:
- *                   _id:
- *                     type: string
- *                   user_id:
- *                     type: string
- *                   name:
- *                     type: string
- *                   email:
- *                     type: string
- *                   role:
- *                     type: string
- */
-router.get("/", async (req, res) => {
-    try {
-        // Fetch all users from the database
-        const users = await User.find({}, { passwordHash: 0 });
-
-        // Return users as JSON
-        res.status(200).json(users);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Server error" });
-    }
-});
-
-
-// GET ID /users:id
-/**
- * @swagger
- * /users/{id}:
- *   get:
- *     summary: Retrieve a user by MongoDB _id
- *     description: Returns a single user document
- *     tags: [Users]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *         description: MongoDB _id of the user
- *     responses:
- *       200:
- *         description: User found
- *       404:
- *         description: User not found
- */
+// GET /users/:id
 router.get("/:id", async (req, res) => {
     try {
         // Get user ID from req.params.id
@@ -272,106 +137,133 @@ router.get("/:id", async (req, res) => {
 });
 
 
-// PUT /users/:id
-/**
- * @swagger
- * /users/{id}:
- *   put:
- *     summary: Update a user
- *     description: Updates a user's details by MongoDB _id
- *     tags: [Users]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               name:
- *                 type: string
- *               email:
- *                 type: string
- *               role:
- *                 type: string
- *     responses:
- *       200:
- *         description: User updated
- *       404:
- *         description: User not found
- */
-router.put("/:id", async (req, res) => {
+
+
+//
+// USER MANAGEMENT ROUTES (for librarians only)
+//
+
+// GET /users  (all users)
+router.get("/", requireLibrarian, async (req, res) => {
     try {
-        const userId = req.params.id;
+        const users = await User.find().sort({ user_id: 1 }).lean();
 
-        const updatedData = req.body;
+        // if you store passwords, avoid sending them
+        const safe = users.map((u) => {
+            const { password, ...rest } = u;
+            return rest;
+        });
 
-        const updatedUser = await User.findByIdAndUpdate(
-            userId,
-            updatedData,
-            { new: true, runValidators: true }
-        );
-
-        if (!updatedUser) {
-            return res.status(404).json({ message: "User not found" });
-        }
-
-        res.json(updatedUser);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Server error" });
+        return res.json(safe);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
     }
 });
 
-
-// DELETE /users/:id
-/**
- * @swagger
- * /users/{id}:
- *   delete:
- *     summary: Delete a user
- *     description: Deletes a user by MongoDB _id
- *     tags: [Users]
- *     parameters:
- *       - in: path
- *         name: id
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       200:
- *         description: User deleted successfully
- *       404:
- *         description: User not found
- */
-router.delete("/:id", async (req, res) => {
+// GET /users/:user_id
+router.get("/:user_id", requireLibrarian, async (req, res) => {
     try {
-        // Get user ID from request parameters
-        const userId = req.params.id;
+        const { user_id } = req.params;
 
-        // Remove the user from the database
-        const deletedUser = await User.findByIdAndDelete(userId);
+        const user = await User.findOne({ user_id }).lean();
+        if (!user) return res.status(404).json({ message: "User not found" });
 
-        // If user not found, return 404
-        if (!deletedUser) {
-            return res.status(404).json({ message: "User not found" });
+        const { password, ...safe } = user;
+        return res.json(safe);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
+    }
+});
+
+// PUT /users/:user_id  (update)
+router.put("/:user_id", requireLibrarian, async (req, res) => {
+    try {
+        const { user_id } = req.params;
+
+        const updates = {};
+
+        if (req.body.username !== undefined) {
+            const name = String(req.body.username).trim();
+            if (!name) return res.status(400).json({ message: "username cannot be empty" });
+            updates.name = name;
         }
 
-        // Return success message
-        res.json({
-            message: "User deleted successfully",
-            user: deletedUser,
-        });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: "Server error" });
-    }
-})
+        if (req.body.email !== undefined) {
+            const email = String(req.body.email).trim();
+            if (!email) return res.status(400).json({ message: "email cannot be empty" });
+            updates.email = email;
+        }
 
+        if (req.body.password !== undefined) {
+            const password = String(req.body.password);
+            if (password.trim()) {
+                updates.passwordHash = await bcrypt.hash(password, 10);
+            }
+        }
+
+        if (req.body.role !== undefined) {
+            const requestedRole = String(req.body.role).trim();
+
+            if (!["user", "librarian"].includes(requestedRole)) {
+                return res.status(400).json({ message: "Invalid role" });
+            }
+
+            if (requestedRole === "librarian") {
+                const confirmPassword = String(req.body.confirmPassword || "").trim();
+
+                if (!confirmPassword) {
+                    return res.status(403).json({
+                        message: "Confirmation password required to promote to librarian",
+                    });
+                }
+
+                if (confirmPassword !== String(process.env.LIBRARIAN_UPGRADE_SECRET || "")) {
+                    return res.status(403).json({ message: "Invalid confirmation password" });
+                }
+
+                updates.role = "librarian";
+            }
+
+            if (requestedRole === "user") {
+                return res.status(403).json({ message: "Role downgrade not allowed yet" });
+            }
+        }
+
+        if (Object.keys(updates).length === 0) {
+            return res.status(400).json({ message: "No valid fields to update" });
+        }
+
+        const updated = await User.findOneAndUpdate(
+            { user_id },
+            { $set: updates },
+            { new: true }
+        ).lean();
+
+        if (!updated) return res.status(404).json({ message: "User not found" });
+
+        const { passwordHash, ...safe } = updated;
+        return res.json(safe);
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
+    }
+});
+
+// DELETE /users/:user_id
+router.delete("/:user_id", requireLibrarian, async (req, res) => {
+    try {
+        const { user_id } = req.params;
+
+        const deleted = await User.findOneAndDelete({ user_id }).lean();
+        if (!deleted) return res.status(404).json({ message: "User not found" });
+
+        return res.json({ message: "User deleted successfully", user_id });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: "Server error" });
+    }
+});
 
 export default router;

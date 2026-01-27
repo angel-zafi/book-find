@@ -6,15 +6,22 @@ import fs from "fs";
 // models
 import Book from "../models/Book.js";
 import Author from "../models/Author.js";
-import Genre from "../models/Genre.js";
+import Genre from "../models/BookGenre.js";
 import BookCopy from "../models/BookCopy.js";
 import Reservation from "../models/Reservation.js";
 
+import { enrichBook } from "../utils/enrichBook.js";
+
 const router = express.Router();
 
-// picture
+const UPLOAD_DIR = "uploads";
+if (!fs.existsSync(UPLOAD_DIR)) {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+}
+
+// picture upload
 const storage = multer.diskStorage({
-    destination: (req, file, cb) => cb(null, "uploads"),
+    destination: (req, file, cb) => cb(null, UPLOAD_DIR),
     filename: (req, file, cb) => {
         const ext = path.extname(file.originalname || "");
         cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
@@ -23,7 +30,7 @@ const storage = multer.diskStorage({
 
 const upload = multer({
     storage,
-    limits: { fileSize: 2 * 1024 * 1024 }, // 2MB
+    limits: { fileSize: 2 * 1024 * 1024 },
     fileFilter: (req, file, cb) => {
         if (!file.mimetype?.startsWith("image/")) {
             return cb(new Error("Only image uploads are allowed"));
@@ -32,103 +39,87 @@ const upload = multer({
     },
 });
 
-const UPLOAD_DIR = "uploads";
-if (!fs.existsSync(UPLOAD_DIR)) {
-    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
-}
+function parseLocation(raw) {
+    if (!raw) return null;
 
-
-function parseLocation(location) {
-    if (!location) return null;
-    if (typeof location === "string") {
+    if (typeof raw === "string") {
         try {
-            return JSON.parse(location);
+            return JSON.parse(raw);
         } catch {
             return null;
         }
     }
-    return location;
+
+    return raw;
 }
 
-function validateBookBody(body) {
-    const { book_id, author_id, title, description } = body;
-
-    if (!book_id || !author_id || !title || !description) {
-        return { ok: false, status: 400, message: "book_id, author_id, title, and description are required !" };
-    }
-
-    const parsedLocation = parseLocation(body.location);
-    if (!parsedLocation?.level || !parsedLocation?.shelf) {
-        return { ok: false, status: 400, message: "location.level and location.shelf are required !" };
-    }
-
-    return { ok: true, parsedLocation };
-}
-
-async function createBookFromBody(body, file) {
-    const { book_id, author_id, title, description, language, bookmark } = body;
-    const { parsedLocation } = validateBookBody(body);
-
-    const exists = await Book.findOne({ book_id: book_id.trim() });
-    if (exists) return { ok: false, status: 409, message: "book_id already exists !" };
-
-    const cover_url = file ? `/uploads/${file.filename}` : "";
-
-    const created = await Book.create({
-        book_id: book_id.trim(),
-        author_id: author_id.trim(),
-        title: title.trim(),
-        description,
-        language: (language || "English").trim(),
-        bookmark: typeof bookmark === "boolean" ? bookmark : false,
-        location: {
-            level: Number(parsedLocation.level),
-            shelf: String(parsedLocation.shelf).trim(),
-        },
-        ...(cover_url ? { cover_url } : {}),
-    });
-
-    return { ok: true, created };
-}
-
-async function enrichBook(book) {
-    const [author, genres, copies, reservations] = await Promise.all([
-        Author.findOne({ author_id: book.author_id }).lean(),
-        Genre.find({ book_id: book.book_id }).lean(),
-        BookCopy.find({ book_id: book.book_id }).lean(),
-        Reservation.find({
-            book_id: book.book_id,
-            return_date: { $in: [null, undefined] },
-        }).lean(),
-    ]);
-
-    const genreNames = genres.map((g) => g.genre_name);
-    const totalCopies = copies.length;
-
-    const borrowedCopyIds = new Set(reservations.map((r) => r.copy_id));
-    const availableCopies = Math.max(totalCopies - borrowedCopyIds.size, 0);
+function normalizeLocation(raw) {
+    const loc = parseLocation(raw);
+    if (!loc?.level || !loc?.shelf) return null;
 
     return {
-        ...book,
-        authorName: author ? author.author_name : "Unknown author",
-        genres: genreNames,
-        totalCopies,
-        availableCopies,
+        level: Number(loc.level),
+        shelf: String(loc.shelf).trim(),
     };
 }
 
+function parseGenres(raw) {
+    if (typeof raw !== "string") return [];
 
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
 
+    try {
+        if (trimmed.startsWith("[")) {
+            return JSON.parse(trimmed)
+                .map((g) => String(g).trim())
+                .filter(Boolean);
+        }
+    } catch {
+        // fall through to csv parsing
+    }
+
+    return trimmed
+        .split(",")
+        .map((g) => g.trim())
+        .filter(Boolean);
+}
+
+function dedupe(list) {
+    return [...new Set(list)];
+}
+
+async function getOrCreateAuthorByName(author_name) {
+    const clean = String(author_name || "").trim();
+    if (!clean) return null;
+
+    const existing = await Author.findOne({ author_name: clean }).lean();
+    if (existing) return existing;
+
+    const author_id = `AU${Date.now()}`;
+    const created = await Author.create({ author_id, author_name: clean });
+    return created;
+}
+
+async function replaceGenresForBook(book_id, genreList) {
+    await Genre.deleteMany({ book_id });
+
+    if (!genreList.length) return;
+
+    const now = Date.now();
+    const genreDocs = genreList.map((genre_name, idx) => ({
+        genre_id: `GN${now}${idx}`,
+        genre_name,
+        book_id,
+    }));
+
+    await Genre.insertMany(genreDocs, { ordered: false });
+}
 
 // POST /books
 router.post("/", upload.single("cover"), async (req, res) => {
     try {
-        const { book_id, title, description, author_name, language, bookmark, genres } = req.body;
-
-        const parsedLocation =
-        typeof req.body.location === "string"
-            ? JSON.parse(req.body.location)
-            : req.body.location;
+        const { book_id, title, description, author_name, language } = req.body;
 
         if (!book_id || !title || !description || !author_name) {
             return res.status(400).json({
@@ -136,27 +127,24 @@ router.post("/", upload.single("cover"), async (req, res) => {
             });
         }
 
-        if (!parsedLocation?.level || !parsedLocation?.shelf) {
+        const location = normalizeLocation(req.body.location);
+        if (!location) {
             return res.status(400).json({
                 message: "location.level and location.shelf are required",
             });
         }
 
-        const exists = await Book.findOne({ book_id: book_id.trim() });
-        if (exists) return res.status(409).json({ message: "book_id already exists !" });
-
-        const cleanAuthorName = author_name.trim();
-        let author = await Author.findOne({ author_name: cleanAuthorName }).lean();
-
-        if (!author) {
-            const author_id = `AU${Date.now()}`;
-            author = await Author.create({
-                author_id,
-                author_name: cleanAuthorName,
-            });
+        const exists = await Book.findOne({ book_id: book_id.trim() }).lean();
+        if (exists) {
+            return res.status(409).json({ message: "book_id already exists !" });
         }
 
-        const cover_url = req.file ? `/uploads/${req.file.filename}` : "";
+        const author = await getOrCreateAuthorByName(author_name);
+        if (!author) {
+            return res.status(400).json({ message: "author_name is invalid" });
+        }
+
+        const cover_url = req.file ? `/uploads/${req.file.filename}` : undefined;
 
         const createdBook = await Book.create({
             book_id: book_id.trim(),
@@ -164,19 +152,15 @@ router.post("/", upload.single("cover"), async (req, res) => {
             title: title.trim(),
             description,
             language: (language || "English").trim(),
-            bookmark: typeof bookmark === "boolean" ? bookmark : false,
-            location: {
-                level: Number(parsedLocation.level),
-                shelf: String(parsedLocation.shelf).trim(),
-            },
-            cover_url,
+            bookmark: false,
+            location,
+            ...(cover_url ? { cover_url } : {}),
         });
 
         const copies_count = Math.max(Number(req.body.copies_count || 1), 1);
 
         const copyDocs = Array.from({ length: copies_count }, (_, i) => {
             const index = String(i + 1).padStart(2, "0");
-
             return {
                 copy_id: `${createdBook.book_id}-C${index}`,
                 book_id: createdBook.book_id,
@@ -186,29 +170,15 @@ router.post("/", upload.single("cover"), async (req, res) => {
 
         await BookCopy.insertMany(copyDocs);
 
-        let genreList = [];
-        if (typeof genres === "string" && genres.trim()) {
-            const trimmed = genres.trim();
-            if (trimmed.startsWith("[")) {
-                genreList = JSON.parse(trimmed).map((g) => String(g).trim()).filter(Boolean);
-            } else {
-                genreList = trimmed.split(",").map((g) => g.trim()).filter(Boolean);
-            }
-        }
-
+        let genreList = dedupe(parseGenres(req.body.genres));
         if (genreList.length) {
-        const now = Date.now();
-        const genreDocs = genreList.map((genre_name, idx) => ({
-            genre_id: `GN${now}${idx}`,
-            genre_name,
-            book_id: createdBook.book_id,
-        }));
-
-        await Genre.insertMany(genreDocs, { ordered: false });
+            await replaceGenresForBook(createdBook.book_id, genreList);
         }
+
+        const enriched = await enrichBook(createdBook.toObject ? createdBook.toObject() : createdBook);
 
         return res.status(201).json({
-            book: createdBook,
+            book: enriched,
             author,
             genres: genreList,
         });
@@ -218,27 +188,15 @@ router.post("/", upload.single("cover"), async (req, res) => {
     }
 });
 
-
 // GET /books/homepage
 router.get("/homepage", async (req, res) => {
     try {
         const books = await Book.find().sort({ book_id: 1 }).lean();
         const enriched = await Promise.all(books.map(enrichBook));
-        res.json(enriched);
+        return res.json(enriched);
     } catch (err) {
         console.error(err);
-        res.status(500).json({ message: "Server error" });
-    }
-});
-
-// GET /books
-router.get("/", async (req, res) => {
-    try {
-        const books = await Book.find().sort({ book_id: 1 });
-        res.json(books);
-    } catch (err) {
-        console.error(err);
-        res.status(500).json({ message: "Server error" });
+        return res.status(500).json({ message: "Server error" });
     }
 });
 
@@ -251,72 +209,75 @@ router.get("/:book_id", async (req, res) => {
         if (!book) return res.status(404).json({ message: "Book not found" });
 
         const enriched = await enrichBook(book);
-        res.json(enriched);
+        return res.json(enriched);
     } catch (err) {
         console.error(err);
-        res.status(500).json({ message: "Server error" });
+        return res.status(500).json({ message: "Server error" });
     }
 });
 
-
-
-// PUT /:bookId
-router.put("/:bookId", async (req, res) => {
+// PUT /books/:book_id
+router.put("/:book_id", upload.single("cover"), async (req, res) => {
     try {
-        const { bookId } = req.params;
+        const { book_id } = req.params;
 
-        const {
-        author_id,
-        title,
-        description,
-        language,
-        bookmark,
-        cover_url,
-        location,
-        } = req.body;
+        const updates = {};
 
-        const update = {};
+        if (req.body.author_id) updates.author_id = String(req.body.author_id).trim();
+        if (req.body.title) updates.title = String(req.body.title).trim();
+        if (req.body.description !== undefined) updates.description = req.body.description;
+        if (req.body.language) updates.language = String(req.body.language).trim();
 
-        if (author_id !== undefined) update.author_id = author_id;
-        if (title !== undefined) update.title = title;
-        if (description !== undefined) update.description = description;
-        if (language !== undefined) update.language = language;
-        if (bookmark !== undefined) update.bookmark = bookmark;
-        if (cover_url !== undefined) update.cover_url = cover_url;
+        const location = normalizeLocation(req.body.location);
+        if (req.body.location !== undefined) {
+            if (!location) {
+                return res.status(400).json({
+                    message: "location.level and location.shelf are required",
+                });
+            }
+            updates.location = location;
+        }
 
-        if (location !== undefined) {
-            if (location.level !== undefined) update["location.level"] = location.level;
-            if (location.shelf !== undefined) update["location.shelf"] = location.shelf;
+        if (req.file) {
+            updates.cover_url = `/uploads/${req.file.filename}`;
         }
 
         const updated = await Book.findOneAndUpdate(
-            { book_id: bookId },
-            { $set: update },
-            { new: true, runValidators: true }
-        );
+            { book_id },
+            { $set: updates },
+            { new: true }
+        ).lean();
 
-        if (!updated) {
-            return res.status(404).json({ message: "Book not found" });
-        }
+        if (!updated) return res.status(404).json({ message: "Book not found" });
 
-        return res.json({ message: "Book updated", book: updated });
-    } catch (err) {
-            return res.status(400).json({
-            message: err.message || "Failed to update book",
+        const genreList = dedupe(parseGenres(req.body.genres));
+        await replaceGenresForBook(book_id, genreList);
+
+        const enriched = await enrichBook(updated);
+
+        return res.json({
+            ...enriched,
+            genres: genreList,
         });
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({ message: err.message || "Server error" });
     }
 });
-
 
 // DELETE /books/:book_id
 router.delete("/:book_id", async (req, res) => {
     try {
         const { book_id } = req.params;
-        const deleted = await Book.findOneAndDelete({ book_id });
 
-        if (!deleted) {
-            return res.status(404).json({ message: "Book not found" });
-        }
+        const deleted = await Book.findOneAndDelete({ book_id }).lean();
+        if (!deleted) return res.status(404).json({ message: "Book not found" });
+
+        await Promise.all([
+            Genre.deleteMany({ book_id }),
+            BookCopy.deleteMany({ book_id }),
+            Reservation.deleteMany({ book_id }),
+        ]);
 
         return res.json({
             message: "Book deleted successfully",
@@ -324,13 +285,11 @@ router.delete("/:book_id", async (req, res) => {
         });
     } catch (err) {
         console.error(err);
-        return res.status(500).json({
-            message: "Failed to delete book",
-        });
+        return res.status(500).json({ message: "Failed to delete book" });
     }
 });
 
-// PATCH BOOKMARK
+// PATCH /books/:book_id/bookmark
 router.patch("/:book_id/bookmark", async (req, res) => {
     try {
         const { book_id } = req.params;
@@ -341,10 +300,10 @@ router.patch("/:book_id/bookmark", async (req, res) => {
         book.bookmark = !book.bookmark;
         await book.save();
 
-        res.json(book);
+        return res.json({ book_id, bookmark: book.bookmark });
     } catch (err) {
         console.error(err);
-        res.status(500).json({ message: "Server error" });
+        return res.status(500).json({ message: "Server error" });
     }
 });
 

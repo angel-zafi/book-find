@@ -4,56 +4,7 @@ import BookCopy from "../models/BookCopy.js";
 
 const router = express.Router();
 
-/**
- * @swagger
- * tags:
- *   name: BookCopies
- */
-
-/**
- * @swagger
- * components:
- *   schemas:
- *     BookCopy:
- *       type: object
- *       required:
- *         - copy_id
- *         - book_id
- *         - barcode
- *       properties:
- *         copy_id:
- *           type: string
- *           example: CB1001
- *         book_id:
- *           type: string
- *           example: BK1001
- *         barcode:
- *           type: string
- *           example: BR-100012
- */
-
-
 // POST
-/**
- * @swagger
- * /bookCopies:
- *   post:
- *     summary: Create a book copy
- *     tags: [BookCopies]
- *     requestBody:
- *       required: true
- *       content:
- *         application/json:
- *           schema:
- *             $ref: '#/components/schemas/BookCopy'
- *     responses:
- *       201:
- *         description: Book copy created
- *       400:
- *         description: Validation error
- *       409:
- *         description: Duplicate copy_id or barcode
- */
 router.post("/", async (req, res) => {
     try {
         const { copy_id, book_id, barcode } = req.body;
@@ -83,22 +34,6 @@ router.post("/", async (req, res) => {
 
 
 // GET /bookCopies
-/**
- * @swagger
- * /bookCopies:
- *   get:
- *     summary: Get all copies
- *     tags: [BookCopies]
- *     responses:
- *       200:
- *         description: List of copies
- *         content:
- *           application/json:
- *             schema:
- *               type: array
- *               items:
- *                 $ref: '#/components/schemas/BookCopies'
- */
 router.get("/", async (req, res) => {
     try {
         const copies = await BookCopy.find().sort({ copy_id: 1 });

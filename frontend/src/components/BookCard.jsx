@@ -8,7 +8,17 @@ function BookCard({ book }) {
   return (
     <Link to = {`/books/${book.book_id}`} className = "bookCardLink">
       <div className={`bookCard ${book.availableCopies === 0 ? "noCopies" : ""}`}>
-        <div className = "bookCardCover" />
+        <div className = "bookCardCover">
+          {book.cover_url ? (
+            <img
+              src={`http://localhost:5050${book.cover_url}`}
+              alt={book.title}
+              className="bookCardImage"
+            />
+          ) : (
+            <div className="bookCardPlaceholder" />
+          )}
+        </div>
 
         <h3 className = "bookCardTitle"> {book.title} </h3>
         <p className = "bookCardAuthor"> {book.authorName} </p>

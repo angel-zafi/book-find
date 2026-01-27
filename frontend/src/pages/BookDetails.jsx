@@ -169,7 +169,17 @@ function BookDetails() {
 
                 {/* LEFT */}
                 <section className = "bookDetailsInfo">
-                    <div className = "bookDetailsCover" />
+                    <div className="bookDetailsCover">
+                        {book.cover_url ? (
+                            <img
+                            src={`http://localhost:5050${book.cover_url}`}
+                            alt={book.title}
+                            className="bookDetailsCoverImg"
+                            />
+                        ) : (
+                            <div className="bookDetailsCoverPlaceholder" />
+                        )}
+                    </div>
 
                     <div className = "bookDetailsText">
                     <h1 className = "bookDetailsTitle">{book.title}</h1>

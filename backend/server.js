@@ -20,6 +20,7 @@ import authorsRouter from "./routes/authors.js";
 import bookCopiesRouter from "./routes/bookCopies.js";
 import genresRouter from "./routes/genres.js";
 import requestsRouter from "./routes/requests.js";
+
 import eventsRouter from "./routes/events.js";
 import recommendationsRouter from "./routes/recommendations.js";
 
@@ -29,7 +30,10 @@ import swaggerJsdoc from "swagger-jsdoc";
 
 const app = express();
 
-app.use(cors());
+app.use(cors({
+    origin: "http://localhost:5173",
+    allowedHeaders: ["Content-Type", "x-role"],
+}));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 
@@ -57,9 +61,9 @@ app.use("/authors", authorsRouter);
 app.use("/bookCopies", bookCopiesRouter);
 app.use("/genres", genresRouter);
 app.use("/requests", requestsRouter);
+
 app.use("/events", eventsRouter);
 app.use("/recommendations", recommendationsRouter);
-
 // static uploads
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
