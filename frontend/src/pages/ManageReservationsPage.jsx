@@ -86,14 +86,27 @@ function ManageReservationsPage() {
 
                 <tbody>
                 {reservations.map((r) => (
-                    <tr key = {_id}>
-                    <td>{r.id}</td>
-                    <td>{r.book}</td>
-                    <td>{r.user}</td>
+                    <tr key = {r._id}>
+                    <td>{r._id}</td>
+                    <td>{r.book_id}</td>
+                    <td>{r.user_id}</td>
+                    <td>{r.date}</td>
                     <td>{r.status}</td>
+
                     <td className = "manageActions">
-                        <button className = "manageActionBtn"> Edit </button>
-                        <button className = "manageActionBtn danger"> Delete </button>
+                        <button
+                        className = "manageActionBtn"
+                        onClick = {() => startEdit(r)}
+                        >
+                        Edit
+                        </button>
+
+                        <button
+                        className = "manageActionBtn danger"
+                        onClick = {() => deleteReservation(r._id)}
+                        >
+                        Delete
+                        </button>
                     </td>
                     </tr>
                 ))}
