@@ -13,18 +13,24 @@ import ReservationEditModal, { makeIsoDate } from "../components/ReservationEdit
 import "../css/manage.css";
 
 function ManageReservationsPage() {
+    const API_BASE = "http://localhost:5050";
     const location = useLocation();
-
     const [isMenuOpen, setIsMenuOpen] = useState(false);
+
+    // data
     const [loading, setLoading] = useState(true);
     const [reservations, setReservations] = useState([]);
+    const [userOptions, setUserOptions] = useState([]);
+    const [bookOptions, setBookOptions] = useState([]);
 
+    // modals
     const [isAddOpen, setIsAddOpen] = useState(false);
-
     const [isEditOpen, setIsEditOpen] = useState(false);
     const [editingReservation, setEditingReservation] = useState(null);
 
     const [editValues, setEditValues] = useState({
+        user_id: "",
+        book_id: "",
         day: "",
         month: "",
         year: "",
@@ -32,30 +38,52 @@ function ManageReservationsPage() {
         status: "Active",
     });
 
+    async function refreshReservations() {
+        const res = await fetch(`${API_BASE}/reservations`, {
+            headers: { "x-role": "librarian" },
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || "Failed to load reservations");
+
+        setReservations(Array.isArray(data) ? data : []);
+    }
+
+    async function loadOptions() {
+        const [uRes, bRes] = await Promise.all([
+            fetch(`${API_BASE}/users`, { headers: { "x-role": "librarian" } }),
+            fetch(`${API_BASE}/books/homepage`, { headers: { "x-role": "librarian" } }),
+        ]);
+
+        const [users, books] = await Promise.all([uRes.json(), bRes.json()]);
+
+        if (!uRes.ok) throw new Error(users.message || "Failed to load users");
+        if (!bRes.ok) throw new Error(books.message || "Failed to load books");
+
+        setUserOptions(Array.isArray(users) ? users : []);
+        setBookOptions(Array.isArray(books) ? books : []);
+    }
+
     useEffect(() => {
         let alive = true;
 
-        async function load() {
+        async function init() {
             try {
                 setLoading(true);
-
-                const res = await fetch("http://localhost:5050/reservations", {
-                headers: { "x-role": "librarian" },
-                });
-
-                const data = await res.json();
-                if (!res.ok) throw new Error(data.message || "Failed to load reservations");
-
-                if (alive) setReservations(Array.isArray(data) ? data : []);
+                await Promise.all([refreshReservations(), loadOptions()]);
             } catch (err) {
                 console.error(err);
-                if (alive) setReservations([]);
+                if (!alive) return;
+                setReservations([]);
+                setUserOptions([]);
+                setBookOptions([]);
             } finally {
                 if (alive) setLoading(false);
             }
         }
 
-        load();
+        init();
+
         return () => { alive = false; };
     }, []);
 
@@ -73,6 +101,8 @@ function ManageReservationsPage() {
         const [y, m, d] = String(reservation.date || "").split("-");
 
         setEditValues({
+            user_id: reservation.user_id || "",
+            book_id: reservation.book_id || "",
             day: d || "",
             month: m || "",
             year: y || "",
@@ -98,27 +128,29 @@ function ManageReservationsPage() {
         }
 
         try {
-        const res = await fetch(`http://localhost:5050/reservations/${editingReservation._id}`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json",
-                "x-role": "librarian",
-            },
+            const res = await fetch(`${API_BASE}/reservations/${editingReservation._id}`, {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "x-role": "librarian",
+                },
                 body: JSON.stringify({
-                date: isoDate,
-                weeks: Number(editValues.weeks),
-                status: String(editValues.status || "Active"),
-            }),
-        });
+                    user_id: String(editValues.user_id || "").trim(),
+                    book_id: String(editValues.book_id || "").trim(),
+                    date: isoDate,
+                    weeks: Number(editValues.weeks),
+                    status: String(editValues.status || "Active"),
+                }),
+            });
 
-        const updated = await res.json();
-        if (!res.ok) throw new Error(updated.message || "Failed to update reservation");
+            const updated = await res.json();
+            if (!res.ok) throw new Error(updated.message || "Failed to update reservation");
 
-        setReservations((prev) =>
-            prev.map((r) => (r._id === updated._id ? { ...r, ...updated } : r))
-        );
+            setReservations((prev) =>
+                prev.map((r) => (r._id === updated._id ? { ...r, ...updated } : r))
+            );
 
-        closeEditModal();
+            closeEditModal();
         } catch (err) {
             console.error(err);
             alert(err.message || "Error updating reservation");
@@ -130,18 +162,15 @@ function ManageReservationsPage() {
         if (!ok) return;
 
         try {
-        const res = await fetch(`http://localhost:5050/reservations/${id}`, {
-            method: "DELETE",
-            headers: {
-            "Content-Type": "application/json",
-            "x-role": "librarian",
-            },
-        });
+            const res = await fetch(`${API_BASE}/reservations/${id}`, {
+                method: "DELETE",
+                headers: { "x-role": "librarian" },
+            });
 
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.message || "Failed to delete");
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || "Failed to delete");
 
-        setReservations((prev) => prev.filter((r) => r._id !== id));
+            setReservations((prev) => prev.filter((r) => r._id !== id));
         } catch (err) {
             console.error(err);
             alert(err.message || "Error deleting reservation");
@@ -244,6 +273,9 @@ function ManageReservationsPage() {
             isOpen = {isEditOpen}
             values = {editValues}
             setValues = {setEditValues}
+            mode = "librarian"
+            userOptions = {userOptions}
+            bookOptions = {bookOptions}
             onClose = {closeEditModal}
             onSave = {saveEditModal}
             showStatus = {true}

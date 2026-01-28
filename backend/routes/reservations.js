@@ -1,6 +1,9 @@
 import express from "express";
 import BookCopy from "../models/BookCopy.js";
 import Reservation from "../models/Reservation.js";
+import User from "../models/User.js";
+import Book from "../models/Book.js";
+
 
 const router = express.Router();
 
@@ -103,7 +106,7 @@ router.put("/:id", async (req, res) => {
 
         const role = req.user?.role || req.headers["x-role"];
         const authedUserId = req.user?.id; // preferred when real auth exists
-        const fallbackUserId = String(req.body.user_id || "").trim(); // temp only
+        const fallbackUserId = String(req.body.user_id || "").trim(); // temp only (for user self-edit)
 
         const update = {};
 
@@ -112,22 +115,55 @@ router.put("/:id", async (req, res) => {
         if (req.body.status !== undefined) update.status = String(req.body.status).trim();
 
         if (
-        update.weeks !== undefined &&
-        (Number.isNaN(update.weeks) || update.weeks < 1 || update.weeks > 3)
+            update.weeks !== undefined &&
+            (Number.isNaN(update.weeks) || update.weeks < 1 || update.weeks > 3)
         ) {
-        return res.status(400).json({ message: "weeks must be between 1 and 3" });
+            return res.status(400).json({ message: "weeks must be between 1 and 3" });
         }
 
         const existing = await Reservation.findById(id);
         if (!existing) return res.status(404).json({ message: "Reservation not found" });
 
+        // Non-librarian: can only edit their own reservation and cannot change user/book
         if (role !== "librarian") {
-        const effectiveUserId = authedUserId || fallbackUserId;
-        if (!effectiveUserId) return res.status(400).json({ message: "user_id is required" });
+            const effectiveUserId = authedUserId || fallbackUserId;
+            if (!effectiveUserId) {
+                return res.status(400).json({ message: "user_id is required" });
+            }
 
-        if (String(existing.user_id) !== String(effectiveUserId)) {
-            return res.status(403).json({ message: "Not allowed to edit this reservation" });
+            // must own it
+            if (String(existing.user_id) !== String(effectiveUserId)) {
+                return res.status(403).json({ message: "Not allowed to edit this reservation" });
+            }
+
+            // user is allowed to send user_id as proof, but only if it matches (which it does above)
+            // still block changing book
+            if (req.body.book_id !== undefined) {
+                return res.status(403).json({ message: "Not allowed to change user/book" });
+            }
         }
+
+        // Librarian: may change user_id / book_id (validate they exist)
+        if (role === "librarian") {
+            if (req.body.user_id !== undefined) {
+                const newUserId = String(req.body.user_id).trim();
+                if (!newUserId) return res.status(400).json({ message: "user_id is required" });
+
+                const userExists = await User.exists({ user_id: newUserId });
+                if (!userExists) return res.status(400).json({ message: "Invalid user_id" });
+
+                update.user_id = newUserId;
+            }
+
+            if (req.body.book_id !== undefined) {
+                const newBookId = String(req.body.book_id).trim();
+                if (!newBookId) return res.status(400).json({ message: "book_id is required" });
+
+                const bookExists = await Book.exists({ book_id: newBookId });
+                if (!bookExists) return res.status(400).json({ message: "Invalid book_id" });
+
+                update.book_id = newBookId;
+            }
         }
 
         Object.assign(existing, update);
@@ -139,6 +175,8 @@ router.put("/:id", async (req, res) => {
         return res.status(500).json({ message: "Server error" });
     }
 });
+
+
 
 
 

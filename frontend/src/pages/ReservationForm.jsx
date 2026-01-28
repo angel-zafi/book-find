@@ -249,7 +249,7 @@ function ReservationForm() {
                     <section className = "reservationFormPane">
                         <h2 className = "reservationFormTitle">Select Date</h2>
                         <p className = "reservationHelpText">
-                            You may be able borrow a book for up to 4 weeks !
+                            You may be able borrow a book for up to 3 weeks !
                         </p>
 
                     <form className = "reservationForm" onSubmit={handleReserve}>
@@ -303,7 +303,6 @@ function ReservationForm() {
                         <option value = "1"> 1 week </option>
                         <option value = "2"> 2 weeks </option>
                         <option value = "3"> 3 weeks </option>
-                        <option value = "4"> 4 weeks </option>
                         </select>
                     </div>
 
