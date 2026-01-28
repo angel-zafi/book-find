@@ -9,6 +9,7 @@ import BookDetails from "./pages/BookDetails";
 import RequestBoxPage from "./pages/RequestBox";
 import ReservationForm from "./pages/ReservationForm";
 import ReservationsPage from "./pages/ReservationsPage";
+import InfoPage from "./pages/InfoPage";
 
 import SignUpPage from "./pages/SignUpPage";
 import LoginPage from "./pages/LoginPage";
@@ -47,6 +48,7 @@ const App = () => {
         <Route path="/books/:bookId" element={<BookDetails />} />
         <Route path="/reservationForm/:bookId" element={<ReservationForm />} />
         <Route path="/reservations" element={<ReservationsPage />} />
+        <Route path="/info" element={<InfoPage />} />
 
         {/* user stuff */}
         <Route path="/signup" element={<SignUpPage />} />

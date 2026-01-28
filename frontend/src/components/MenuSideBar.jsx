@@ -66,9 +66,7 @@ function MenuSidebar({ isOpen, onClose }) {
 
                 <nav className = "menuSidebarNav">
                     <button onClick = {() => goTo("/profile")}> Profile </button>
-                    <button onClick = {() => goTo("/reservations")}>
-                        Reservations
-                    </button>
+                    <button onClick = {() => goTo("/reservations")}> Reservations </button>
 
                     <button
                         className = "menuSidebarThemeToggle"
@@ -76,6 +74,8 @@ function MenuSidebar({ isOpen, onClose }) {
                     >
                         {isDark ? "Light Mode" : "Dark Mode"}
                     </button>
+
+                    <button onClick = {() => goTo("/info")}> Information </button>
 
                     {currentUser ? (
                         <button

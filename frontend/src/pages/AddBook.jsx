@@ -11,13 +11,6 @@ import { faBackward } from "@fortawesome/free-solid-svg-icons";
 
 const API_BASE = "http://localhost:5050";
 
-function normalizeGenre(raw) {
-  return String(raw)
-    .trim()
-    .replace(/\s+/g, " ")
-    .replace(/^./, (c) => c.toUpperCase());
-}
-
 function AddBook() {
     const navigate = useNavigate();
     const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -39,7 +32,6 @@ function AddBook() {
     // genres
     const [genreOptions, setGenreOptions] = useState([]);
     const [selectedGenres, setSelectedGenres] = useState([]);
-    const [genreInput, setGenreInput] = useState("");
 
     const [error, setError] = useState("");
 
@@ -48,18 +40,13 @@ function AddBook() {
 
         async function loadGenres() {
             try {
-                const res = await fetch(`${API_BASE}/genres/unique`);
+                const res = await fetch(`${API_BASE}/genres`, {
+                    headers: { "x-role": "librarian" },
+                });
                 const data = await res.json();
-
                 if (!res.ok) throw new Error(data.message || "Failed to load genres");
 
-                const cleaned = (Array.isArray(data) ? data : [])
-                .map((g) => normalizeGenre(g))
-                .filter(Boolean);
-
-                const uniqueSorted = [...new Set(cleaned)].sort();
-
-                if (alive) setGenreOptions(uniqueSorted);
+                if (alive) setGenreOptions(Array.isArray(data) ? data : []);
             } catch (e) {
                 console.error(e);
             }
@@ -67,25 +54,15 @@ function AddBook() {
 
         loadGenres();
 
-        return () => {
-        alive = false;
-        };
+        return () => { alive = false; };
     }, []);
 
-    function toggleGenre(g) {
-        setSelectedGenres((prev) => {
-        const has = prev.includes(g);
-        return has ? prev.filter((x) => x !== g) : [...prev, g];
-        });
-    }
-
-    function addGenreFromInput() {
-        const g = normalizeGenre(genreInput);
-        if (!g) return;
-
-        setGenreOptions((prev) => (prev.includes(g) ? prev : [...prev, g].sort()));
-        setSelectedGenres((prev) => (prev.includes(g) ? prev : [...prev, g]));
-        setGenreInput("");
+    function toggleGenre(genre_id) {
+        setSelectedGenres((prev) =>
+            prev.includes(genre_id)
+                ? prev.filter((id) => id !== genre_id)
+                : [...prev, genre_id]
+        );
     }
 
     function onCoverChange(e) {
@@ -295,45 +272,29 @@ function AddBook() {
                     />
                     </label>
 
-                    {/* Genres (pill-only) */}
                     <div className = "editBookLabel">
-                    <p style = {{ margin: 0 }}>Genres (optional)</p>
+                        <p style = {{ margin: 0 }}>Genres</p>
 
-                    {genreOptions.length > 0 && (
-                        <div className = "genrePillWrap" style = {{ marginTop: 8 }}>
-                        {genreOptions.map((g) => {
-                            const active = selectedGenres.includes(g);
+                        {genreOptions.length > 0 && (
+                            <div className = "genrePillWrap" style = {{ marginTop: 8 }}>
+                                {genreOptions.map((g) => {
+                                    const active = selectedGenres.includes(g.genre_id);
 
-                            return (
-                            <button
-                                key = {g}
-                                type = "button"
-                                className = {`genrePill ${active ? "active" : ""}`}
-                                onClick = {() => toggleGenre(g)}
-                                aria-pressed = {active}
-                                title = {active ? "Remove genre" : "Add genre"}
-                            >
-                                {g}
-                            </button>
-                            );
-                        })}
-                        </div>
-                    )}
-
-                    <input
-                        className = "editBookInput"
-                        type = "text"
-                        value = {genreInput}
-                        onChange = {(e) => setGenreInput(e.target.value)}
-                        placeholder = "Add a new genre and press Enter"
-                        onKeyDown = {(e) => {
-                        if (e.key === "Enter") {
-                            e.preventDefault();
-                            addGenreFromInput();
-                        }
-                        }}
-                        style = {{ marginTop: 10 }}
-                    />
+                                    return (
+                                        <button
+                                            key = {g.genre_id}
+                                            type = "button"
+                                            className = {`genrePill ${active ? "active" : ""}`}
+                                            onClick = {() => toggleGenre(g.genre_id)}
+                                            aria-pressed = {active}
+                                            title = {active ? "Remove genre" : "Add genre"}
+                                        >
+                                            {g.genre_name}
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                        )}
                     </div>
 
                     <label className = "editBookLabel">

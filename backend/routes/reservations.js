@@ -1,7 +1,6 @@
 import express from "express";
 import BookCopy from "../models/BookCopy.js";
 import Reservation from "../models/Reservation.js";
-import { requireLibrarian } from "../middleware/requireLibrarian.js";
 
 const router = express.Router();
 

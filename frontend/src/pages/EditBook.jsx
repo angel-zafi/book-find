@@ -434,7 +434,7 @@ export default function EditBook() {
                     </label>
 
                     <div className="editBookLabel">
-                        <p style={{ margin: 0 }}>Genres (optional)</p>
+                        <p style={{ margin: 0 }}>Genres</p>
 
                         {genreOptions.length > 0 && (
                             <div className="genrePillWrap" style={{ marginTop: 8 }}>

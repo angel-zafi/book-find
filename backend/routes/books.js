@@ -6,7 +6,8 @@ import fs from "fs";
 // models
 import Book from "../models/Book.js";
 import Author from "../models/Author.js";
-import Genre from "../models/BookGenre.js";
+import BookGenre from "../models/BookGenre.js";
+import GenreMaster from "../models/GenreMaster.js";
 import BookCopy from "../models/BookCopy.js";
 import Reservation from "../models/Reservation.js";
 
@@ -101,19 +102,26 @@ async function getOrCreateAuthorByName(author_name) {
     return created;
 }
 
-async function replaceGenresForBook(book_id, genreList) {
-    await Genre.deleteMany({ book_id });
+async function replaceGenresForBook(book_id, genreIds) {
+    await BookGenre.deleteMany({ book_id });
 
-    if (!genreList.length) return;
+    if (!genreIds.length) return;
 
-    const now = Date.now();
-    const genreDocs = genreList.map((genre_name, idx) => ({
-        genre_id: `GN${now}${idx}`,
-        genre_name,
+    const masters = await GenreMaster.find({ genre_id: { $in: genreIds } })
+        .select("genre_id")
+        .lean();
+
+    const valid = new Set(masters.map((g) => g.genre_id));
+    const cleaned = genreIds.filter((id) => valid.has(id));
+
+    if (!cleaned.length) return;
+
+    const docs = cleaned.map((genre_id) => ({
         book_id,
+        genre_id,
     }));
 
-    await Genre.insertMany(genreDocs, { ordered: false });
+    await BookGenre.insertMany(docs, { ordered: false });
 }
 
 // POST /books
@@ -170,9 +178,9 @@ router.post("/", upload.single("cover"), async (req, res) => {
 
         await BookCopy.insertMany(copyDocs);
 
-        let genreList = dedupe(parseGenres(req.body.genres));
-        if (genreList.length) {
-            await replaceGenresForBook(createdBook.book_id, genreList);
+        let genreIds = dedupe(parseGenres(req.body.genres));
+        if (genreIds.length) {
+            await replaceGenresForBook(createdBook.book_id, genreIds);
         }
 
         const enriched = await enrichBook(createdBook.toObject ? createdBook.toObject() : createdBook);
@@ -180,7 +188,7 @@ router.post("/", upload.single("cover"), async (req, res) => {
         return res.status(201).json({
             book: enriched,
             author,
-            genres: genreList,
+            genres: genreIds,
         });
     } catch (err) {
         console.error(err);
@@ -274,7 +282,7 @@ router.delete("/:book_id", async (req, res) => {
         if (!deleted) return res.status(404).json({ message: "Book not found" });
 
         await Promise.all([
-            Genre.deleteMany({ book_id }),
+            BookGenre.deleteMany({ book_id }),
             BookCopy.deleteMany({ book_id }),
             Reservation.deleteMany({ book_id }),
         ]);
