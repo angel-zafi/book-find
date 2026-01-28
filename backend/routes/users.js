@@ -4,6 +4,7 @@ const router = express.Router();
 
 // Import task model
 import User from "../models/User.js";
+import Counter from "../models/Counter.js";
 import { requireLibrarian } from "../middleware/requireLibrarian.js";
 
 // POST /users/signup
@@ -30,8 +31,13 @@ router.post("/", async (req, res) => {
         });
         }
 
-        const count = await User.countDocuments();
-        const user_id = `U${String(count + 1).padStart(4, "0")}`;
+        const counter = await Counter.findOneAndUpdate(
+            { name: "user_id" },
+            { $inc: { value: 1 } },
+            { new: true, upsert: true }
+        );
+
+        const user_id = `U${String(counter.value).padStart(4, "0")}`;
 
         // HASH THE PASSWORD
         const passwordHash = await bcrypt.hash(password, 10);

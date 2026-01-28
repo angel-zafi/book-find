@@ -126,7 +126,7 @@ function ManageUsersPage() {
                     name: username,
                     email,
                     password,
-                    role: "librarian",
+                    role: "user"
                 }),
             });
 
