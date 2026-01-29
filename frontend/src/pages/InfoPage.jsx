@@ -60,30 +60,32 @@ function InfoPage() {
 
 function AIInfo() {
     return (
-        <div className="panelCard">
-        <h2 className="panelTitle">How AI Recommendations Work</h2>
-        <p className="panelText">
-            BookEasy recommends books based on in-app activity like views, searches,
-            bookmarks, and reservations.
-        </p>
+        <div className = "panelCard">
+            <h2 className = "panelTitle">How AI Recommendations Work</h2>
 
-        <div className="panelGrid">
-            <div className="miniCard">
-            <h3>Signals</h3>
-            <ul>
-                <li>Genres you view often</li>
-                <li>Authors you click</li>
-                <li>Keywords you search</li>
-            </ul>
-            </div>
-
-            <div className="miniCard">
-            <h3>Ranking</h3>
-            <p>
-                Similarity + a bit of variety so it’s not the same vibe forever.
+            <p className = "panelText">
+                BookEasy recommends books based on in-app activity like views,
+                searches, bookmarks, and reservations.
             </p>
+
+            <div className = "panelGrid">
+                <div className = "miniCard signalsBox">
+                    <h3>Signals</h3>
+                    <ul className = "signalsList">
+                        <li>Genres you view often</li>
+                        <li>Authors you click</li>
+                        <li>Keywords you search</li>
+                    </ul>
+                </div>
+
+                <div className = "miniCard rankingBox">
+                    <h3>Ranking</h3>
+                    <p className = "rankingText">
+                        Similarity scoring with a touch of randomness so
+                        recommendations don’t feel repetitive.
+                    </p>
+                </div>
             </div>
-        </div>
         </div>
     );
 }

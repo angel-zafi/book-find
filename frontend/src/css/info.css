@@ -7,11 +7,9 @@
 .infoNavItem {
     background: none;
     border: 0;
-
     font-size: 15px;
     font-weight: 700;
     color: var(--text);
-
     cursor: pointer;
     opacity: 0.6;
     position: relative;
@@ -30,8 +28,50 @@
     position: absolute;
     left: 0;
     bottom: -6px;
-
     width: 100%;
     height: 2px;
     background: var(--text);
+}
+
+
+.signalsList {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.signalsList li , .rankingText {
+    font-size: 16px;
+    color: var(--muted);
+    padding: 6px 0;
+}
+
+.signalsList li:last-child {
+    border-bottom: none;
+}
+
+.panelGrid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 20px;
+}
+
+
+
+.miniCard {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+}
+
+.miniCard h3 {
+    margin: 0 0 10px;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--subtext);
 }
