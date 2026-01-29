@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import "../css/reservation.css";
 
 function pad2(n) {
@@ -18,6 +18,121 @@ function addWeeksIso(isoDate, weeks) {
     const mm = pad2(d.getMonth() + 1);
     const dd = pad2(d.getDate());
     return `${yyyy}-${mm}-${dd}`;
+}
+
+function SearchDropdown({
+    label,
+    placeholder = "Select…",
+    value,
+    onChange,
+    options,
+    getKey,
+    getValue,
+    getLabel,
+}) {
+    const [open, setOpen] = useState(false);
+    const [query, setQuery] = useState("");
+    const wrapRef = useRef(null);
+
+    useEffect(() => {
+        function onDocDown(e) {
+            if (!wrapRef.current) return;
+            if (!wrapRef.current.contains(e.target)) setOpen(false);
+        }
+
+        function onEsc(e) {
+            if (e.key === "Escape") setOpen(false);
+        }
+
+        document.addEventListener("mousedown", onDocDown);
+        document.addEventListener("keydown", onEsc);
+
+        return () => {
+            document.removeEventListener("mousedown", onDocDown);
+            document.removeEventListener("keydown", onEsc);
+        };
+    }, []);
+
+    const filtered = useMemo(() => {
+        const q = query.trim().toLowerCase();
+        if (!q) return options;
+
+        return options.filter((opt) => {
+            const v = String(getValue(opt) || "").toLowerCase();
+            const l = String(getLabel(opt) || "").toLowerCase();
+            return v.includes(q) || l.includes(q);
+        });
+    }, [options, query, getValue, getLabel]);
+
+    const selectedLabel = useMemo(() => {
+        const match = options.find((o) => String(getValue(o)) === String(value));
+        return match ? getLabel(match) : "";
+    }, [options, value, getValue, getLabel]);
+
+    function select(opt) {
+        onChange(getValue(opt));
+        setOpen(false);
+        setQuery("");
+    }
+
+    return (
+        <div className = "reservationLabelBlock" ref = {wrapRef}>
+            <p className = "reservationLabelText"> {label} </p>
+
+            <button
+                type = "button"
+                className = "reservationComboBtn"
+                onClick = {() => setOpen((v) => !v)}
+                aria-expanded = {open}
+            >
+                <span className = "reservationComboValue">
+                    {value ? `${value} — ${selectedLabel}` : placeholder}
+                </span>
+
+                <span className = "reservationComboChevron"> ▾ </span>
+            </button>
+
+            {open && (
+                <div className = "reservationComboPanel">
+                    <input
+                        className = "reservationComboSearch"
+                        value = {query}
+                        onChange = {(e) => setQuery(e.target.value)}
+                        placeholder = "Type to search…"
+                        autoFocus
+                    />
+
+                    <div className = "reservationComboList">
+                        {filtered.length === 0 && (
+                            <div className = "reservationComboEmpty"> No matches </div>
+                        )}
+
+                        {filtered.map((opt) => {
+                            const k = getKey(opt);
+                            const v = getValue(opt);
+                            const l = getLabel(opt);
+
+                            const active = String(v) === String(value);
+
+                            return (
+                                <button
+                                    key = {k}
+                                    type = "button"
+                                    className = {`reservationComboItem ${active ? "active" : ""}`}
+                                    onClick = {() => select(opt)}
+                                >
+                                    <div className = "reservationComboItemMain">
+                                        <strong> {v} </strong>
+                                        <span className = "reservationComboItemLabel"> {l} </span>
+                                    </div>
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
 }
 
 export default function ReservationCreateModal({
@@ -64,6 +179,9 @@ export default function ReservationCreateModal({
         return Array.from({ length: 2 }, (_, i) => yearNow + i);
     }, []);
 
+    const [userOptions, setUserOptions] = useState([]);
+    const [bookOptions, setBookOptions] = useState([]);
+
     // load books for librarian dropdown
     useEffect(() => {
         if (!isOpen) return;
@@ -77,28 +195,34 @@ export default function ReservationCreateModal({
             return;
         }
 
-        async function loadBooks() {
+        async function loadOptions() {
             try {
-                const res = await fetch(`${apiBase}/books/homepage`, {
-                    headers: { "x-role": "librarian" },
-                });
+                const [uRes, bRes] = await Promise.all([
+                    fetch(`${apiBase}/users`, {
+                        headers: { "x-role": "librarian" },
+                    }),
+                    fetch(`${apiBase}/books/homepage`, {
+                        headers: { "x-role": "librarian" },
+                    }),
+                ]);
 
-                if (!res.ok) {
-                    console.error("Failed to load books:", res.status);
-                    setBooks([]);
-                    return;
-                }
+                const [users, books] = await Promise.all([
+                    uRes.json(),
+                    bRes.json(),
+                ]);
 
-                const data = await res.json();
-                setBooks(Array.isArray(data) ? data : []);
+                if (uRes.ok) setUserOptions(Array.isArray(users) ? users : []);
+                if (bRes.ok) setBookOptions(Array.isArray(books) ? books : []);
             } catch (e) {
                 console.error(e);
-                setBooks([]);
+                setUserOptions([]);
+                setBookOptions([]);
             }
         }
 
-        loadBooks();
+        loadOptions();
     }, [isOpen, mode, apiBase, bookId]);
+
 
     if (!isOpen) return null;
 
@@ -175,44 +299,33 @@ export default function ReservationCreateModal({
 
             <form className = "reservationForm" onSubmit = {handleSubmit}>
                 {mode === "librarian" && (
-                <>
-                    <div className = "reservationLabelBlock">
-                    <p className = "reservationLabelText"> User ID </p>
-                    <input
-                        className = "reservationSelect"
-                        value = {userIdInput}
-                        onChange = {(e) => setUserIdInput(e.target.value)}
-                        placeholder = "e.g. U1001"
-                    />
-                    </div>
+                    <>
+                        <SearchDropdown
+                            label = "User"
+                            placeholder = "Select a user…"
+                            value = {userIdInput}
+                            onChange = {setUserIdInput}
+                            options = {userOptions}
+                            getKey = {(u) => u.user_id}
+                            getValue = {(u) => u.user_id}
+                            getLabel = {(u) => `${u.name} · ${u.email}`}
+                        />
 
-                    <div className = "reservationLabelBlock">
-                        <p className = "reservationLabelText"> Book </p>
-
-                        <select
-                            className = "reservationSelect"
+                        <SearchDropdown
+                            label = "Book"
+                            placeholder = "Select a book…"
                             value = {selectedBookId}
-                            onChange = {(e) => setSelectedBookId(e.target.value)}
-                        >
-                            <option value = ""> Select a book </option>
-
-                            {books.map((b) => (
-                                <option key = {b.book_id} value = {b.book_id}>
-                                    {b.title} — {b.authorName}
-                                    {typeof b.availableCopies === "number"
-                                        ? ` (${b.availableCopies} available)`
-                                        : ""}
-                                </option>
-                            ))}
-                        </select>
-
-                        {books.length === 0 && (
-                            <p className = "reservationHelpText">
-                                No books available.
-                            </p>
-                        )}
-                    </div>
-                </>
+                            onChange = {setSelectedBookId}
+                            options = {bookOptions}
+                            getKey = {(b) => b.book_id}
+                            getValue = {(b) => b.book_id}
+                            getLabel = {(b) =>
+                                `${b.title}${typeof b.availableCopies === "number"
+                                    ? ` (${b.availableCopies} available)`
+                                    : ""}`
+                            }
+                        />
+                    </>
                 )}
 
                 <div className = "reservationLabelBlock">
