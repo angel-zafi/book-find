@@ -14,16 +14,12 @@ function ProfilePage() {
   const navigate = useNavigate();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  // pulls from what you were already using before:
-  // localStorage key: "bookeasy_current_user"
   const currentUser = useMemo(() => {
     const raw = localStorage.getItem("bookeasy_current_user");
     return raw ? JSON.parse(raw) : null;
   }, []);
 
   const createdAtText = useMemo(() => {
-    // if you store createdAt in the user object, we’ll format it
-    // supports: ISO string, number timestamp, or already-formatted string
     if (!currentUser?.createdAt) return "12:34 pm";
 
     const v = currentUser.createdAt;
@@ -141,6 +137,15 @@ function ProfilePage() {
               onClick = {() => navigate("/manage-reservations")}
             >
               Manage All Reservations
+            </button>
+
+            <div className = "profileMenuDivider" />
+
+            <button
+              className = "profileMenuItem"
+              onClick = {() => navigate("/insights")}
+            >
+              Insights
             </button>
           </section>
         )}

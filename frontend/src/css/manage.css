@@ -415,3 +415,36 @@ textarea:focus {
 }
 
 
+/* insights i cant be bothered to make a new one */
+
+.insightsGrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+}
+
+.insightCard {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: var(--shadow);
+}
+
+.insightTitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+}
+
+.insightValue {
+    font-size: 22px;
+    font-weight: 700;
+}
+
+.insightMeta {
+    font-size: 13px;
+    color: var(--subtext);
+    margin-top: 4px;
+}
+

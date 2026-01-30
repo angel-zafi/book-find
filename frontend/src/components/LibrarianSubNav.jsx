@@ -38,6 +38,13 @@ function LibrarianSubNav() {
         >
             Reservations
         </button>
+
+        <button
+            className = {`librarianNavItem ${isActive("/manage-insights") ? "active" : ""}`}
+            onClick = {() => navigate("/manage-insights")}
+        >
+            Insights
+        </button>
         </nav>
     );
 }

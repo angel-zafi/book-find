@@ -22,6 +22,7 @@ import ManageUsersPage from "./pages/ManageUsersPage";
 import ManageBooksPage from "./pages/ManageBooksPage";
 import ManageGenresPage from "./pages/ManageGenresPage";
 import ManageReservationsPage from "./pages/ManageReservationsPage";
+import Insights from "./pages/Insights";
 
 
 import { AuthProvider } from "./auth/AuthContext";
@@ -63,6 +64,7 @@ const App = () => {
         <Route path="/manage-books" element={<ManageBooksPage />} />
         <Route path="/manage-genres" element={<ManageGenresPage />} />
         <Route path="/manage-reservations" element={<ManageReservationsPage />} />
+        <Route path="/insights" element={<Insights />} />
       </Routes>
     </AuthProvider>
   );

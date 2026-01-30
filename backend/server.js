@@ -23,6 +23,7 @@ import requestsRouter from "./routes/requests.js";
 
 import eventsRouter from "./routes/events.js";
 import recommendationsRouter from "./routes/recommendations.js";
+import insightsRouter from "./routes/insights.js";
 
 // swagger
 import swaggerUi from "swagger-ui-express";
@@ -64,8 +65,8 @@ app.use("/requests", requestsRouter);
 
 app.use("/events", eventsRouter);
 app.use("/recommendations", recommendationsRouter);
-// static uploads
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+app.use("/insights", insightsRouter);
 
 // swagger
 const swaggerOptions = {
