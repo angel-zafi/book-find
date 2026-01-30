@@ -86,7 +86,7 @@ function HomePage() {
     return () => { alive = false; };
   }, []);
 
-  // load recommendations (depends on identity)
+  // load recommendations
   useEffect(() => {
     let alive = true;
 
