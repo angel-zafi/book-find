@@ -40,8 +40,8 @@ function LibrarianSubNav() {
         </button>
 
         <button
-            className = {`librarianNavItem ${isActive("/manage-insights") ? "active" : ""}`}
-            onClick = {() => navigate("/manage-insights")}
+            className = {`librarianNavItem ${isActive("/insights") ? "active" : ""}`}
+            onClick = {() => navigate("/insights")}
         >
             Insights
         </button>

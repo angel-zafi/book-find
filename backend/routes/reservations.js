@@ -34,7 +34,7 @@ router.post("/", async (req, res) => {
 
         const activeReservations = await Reservation.find({
             book_id,
-            return_date: null,
+            status: "Active",
         }).lean();
 
         const borrowed = new Set(activeReservations.map((r) => r.copy_id));
@@ -85,7 +85,7 @@ router.get("/", async (req, res) => {
         }
 
         const mine = await Reservation
-        .find({ user_id })
+        .find({ user_id , status: "Active"})
         .sort({ date: -1 })
         .lean();
 
@@ -113,6 +113,18 @@ router.put("/:id", async (req, res) => {
         if (req.body.date !== undefined) update.date = String(req.body.date).trim();
         if (req.body.weeks !== undefined) update.weeks = Number(req.body.weeks);
         if (req.body.status !== undefined) update.status = String(req.body.status).trim();
+
+        if (update.status) {
+            const normalized = update.status.trim().toLowerCase();
+
+            if (normalized === "completed" || normalized === "cancelled") {
+                update.return_date = new Date(); // “closed” timestamp
+            }
+
+            if (normalized === "active") {
+                update.return_date = null; // re-open if needed
+            }
+        }
 
         if (
             update.weeks !== undefined &&

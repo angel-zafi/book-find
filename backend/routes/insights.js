@@ -69,34 +69,40 @@ router.get("/", async (req, res) => {
 
         // Top Genre (Reservation -> BookGenre -> GenreMaster)
         const topGenreAgg = await Reservation.aggregate([
-        {
-            $lookup: {
-            from: "bookgenres",
-            localField: "book_id",
-            foreignField: "book_id",
-            as: "links",
+            {
+                $lookup: {
+                from: "book_genres",
+                localField: "book_id",
+                foreignField: "book_id",
+                as: "link",
+                },
             },
-        },
-        { $unwind: "$links" },
-        { $group: { _id: "$links.genre_id", count: { $sum: 1 } } },
-        { $sort: { count: -1 } },
-        { $limit: 1 },
+            { $unwind: "$link" },
+
+            { $group: { _id: "$link.genre_id", count: { $sum: 1 } } },
+            { $sort: { count: -1 } },
+            { $limit: 1 },
+
+            {
+                $lookup: {
+                from: "genre_master",
+                localField: "_id",
+                foreignField: "genre_id",
+                as: "genre",
+                },
+            },
+            { $unwind: { path: "$genre", preserveNullAndEmptyArrays: true } },
+
+            {
+                $project: {
+                _id: 0,
+                name: { $ifNull: ["$genre.genre_name", "—"] },
+                count: 1,
+                },
+            },
         ]);
 
-        const topGenreId = topGenreAgg[0]?._id || null;
-        const topGenreCount = topGenreAgg[0]?.count || 0;
-
-        const topGenreDoc = topGenreId
-        ? await GenreMaster.findOne({ genre_id: topGenreId }).lean()
-        : null;
-
-        const topGenre = topGenreId
-        ? {
-            genre_id: topGenreId,
-            name: topGenreDoc?.genre_name || topGenreId,
-            count: topGenreCount,
-            }
-        : null;
+        const topGenre = topGenreAgg[0] || { name: "—", count: 0 };
 
         return res.json({
         topBook,
